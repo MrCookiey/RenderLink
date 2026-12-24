@@ -38,7 +38,7 @@ canvas{width:100%;height:215px;display:block;margin-top:18px}
 #recent button{padding:12px;width:100%;margin:6px 0;text-align:left;word-break:break-word}#fileName{margin:8px 0}
 #screen{margin:14px 0}.key{font-size:12px;color:var(--muted)}.key span{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 5px 0 10px}
 @media(max-width:1030px){#metrics{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.split{grid-template-columns:1fr}article{padding:13px}}
-</style><nav><b><i></i>RenderLink</b><small>WORKSPACE</small><div><button data-page="overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button><button data-page="outputs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M10 9l5 3-5 3z"/></svg>Render studio</button><button data-page="models"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>Models</button><button data-page="connect"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6 M8 10l-3 3a4 4 0 0 0 6 6l3-3 M16 14l3-3a4 4 0 0 0-6-6l-3 3"/></svg>Connection</button></div><div class=bottom><button id=quit>Quit RenderLink</button><small>v2.0　/　RC5</small></div></nav>
+</style><nav><b><i></i>RenderLink</b><small>WORKSPACE</small><div><button data-page="overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button><button data-page="outputs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M10 9l5 3-5 3z"/></svg>Render studio</button><button data-page="models"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>Models</button><button data-page="connect"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6 M8 10l-3 3a4 4 0 0 0 6 6l3-3 M16 14l3-3a4 4 0 0 0-6-6l-3 3"/></svg>Connection</button></div><div class=bottom><button id=quit>Quit RenderLink</button><small>v2.0　/　RC6</small></div></nav>
 <main><header><small id=role>LOCAL NETWORK</small><div class=row><small class=pill id=badge>CHECKING</small><a class="primary btn" hidden id=open href="http://127.0.0.1:8188" target=_blank rel=noreferrer>Open ComfyUI ↗</a></div></header>
 <h1 id=title>Connecting…</h1><p id=device></p><p id=note role=status></p>
 <div id=offline hidden><section>Connect your devices and start ComfyUI to use this view. <button id=setup>Open connection</button></section></div>
@@ -60,7 +60,12 @@ canvas{width:100%;height:215px;display:block;margin-top:18px}
 <button id=forget>Forget</button></div><div id=models hidden><section><h2>Wan 2.1 · Text to video</h2>
 <p>Windows saves each model in its ComfyUI folder. Existing files stay in place. Up to 9.15 GB from Comfy-Org on Hugging Face.</p>
 <p id=wanInfo style="white-space:pre-line;overflow-wrap:anywhere" role=status>Checking Windows…</p>
-<button class=primary id=wanDownload disabled>Download missing Wan models</button></section><section id=library hidden><div class=row><h2>Models</h2><select id=category aria-label="Model folder"><option>checkpoints</option><option>diffusion_models</option><option>text_encoders</option><option>vae</option><option>loras</option></select><button id=scan>Refresh</button></div>
+<button class=primary id=wanDownload disabled>Download missing Wan models</button></section><section><h2>Send models to Windows</h2>
+<p>Use the RenderLink Bridge extension or paste public Hugging Face links below. Review the source, license and Windows folder before installing. Existing files are kept.</p>
+<textarea id=modelLinks aria-label="Model links" style="width:100%;padding:12px;background:#101216;color:inherit;border:1px solid var(--edge);border-radius:8px" rows=2 placeholder="One .safetensors URL per line"></textarea>
+<button id=reviewLinks>Review links</button>
+<div id=routeList></div><button id=routeStart class=primary disabled>Download on Windows</button>
+<p id=routeStatus role=status></p></section><section id=library hidden><div class=row><h2>Models</h2><select id=category aria-label="Model folder"><option>checkpoints</option><option>diffusion_models</option><option>text_encoders</option><option>vae</option><option>loras</option></select><button id=scan>Refresh</button></div>
 <p id=inventory></p><details id=modelForm><summary>Download a verified model on Windows</summary>
 <p>Use a public Hugging Face file you trust. Check its license and copy the SHA-256 from the file details. Saved in the selected portable installation.</p>
 <label>Direct file URL<input id=url placeholder="https://huggingface.co/…/resolve/main/model.safetensors"></label>
@@ -149,7 +154,7 @@ async function refresh(){
  let s=JSON.parse(await call('state'));if(id!==serial||closed)return;
  if(!last||(!last.ok&&s.ok&&page==='connect'))page=s.ok?'overview':'connect'
  if(!s.ok||s.ip!==last?.ip){points=[];clearPreview()}
- last=s;layout();if(!$("models").hidden)wanCheck()
+ last=s;layout();if(!$("models").hidden){wanCheck();if(routeWatch)transfer()}
  $('library').hidden=!s.host&&!s.ok;$('modelForm').hidden=!s.host;$('download').disabled=s.busy
  if(s.ok){monitor(id);if(!scanned){scan();scanned=true}}else{scanned=false;$('inventory').textContent='Start ComfyUI to see installed models.'}
  $('win').hidden=!s.host;$('mac').hidden=s.host;
@@ -178,6 +183,66 @@ $('update').onclick=()=>act('pair',{IP:$('ip').value})
 $('forget').onclick=()=>{if(confirm('Remove pairing and disconnect active streams now? Windows jobs may continue.'))act('forget')}
 
 function node(tag,text){let n=document.createElement(tag);n.textContent=text;return n}
+let pendingModels=[],routeSending=false
+function reviewModels(values){
+ const list=$('routeList')
+ list.replaceChildren()
+ pendingModels=[]
+ $('routeStart').disabled=true
+ try{
+  const urls=[...new Set(values.map(v=>{
+    const u=new URL(v)
+    if(u.origin!=='https://huggingface.co'||u.username||u.password||!/^\/[\w.-]+\/[\w.-]+\/(resolve|blob)\/[\w.-]+\/([\w.-]+\/)*[\w.-]+\.safetensors$/.test(u.pathname))throw Error()
+    return u.origin+u.pathname.replace('/blob/','/resolve/')
+  }))]
+  if(!urls.length||urls.length>16||urls.join('').length>6500)throw Error()
+  const known={'wan2.1_t2v_1.3B_fp16.safetensors':'diffusion_models','umt5_xxl_fp8_e4m3fn_scaled.safetensors':'text_encoders','wan_2.1_vae.safetensors':'vae'}
+  for(const link of urls){
+    const path=new URL(link).pathname.split('/'),name=path.at(-1)
+    const category=$('category').cloneNode(true)
+    category.removeAttribute('id')
+    category.setAttribute('aria-label','Windows folder for '+name)
+    category.prepend(new Option('Choose folder',''))
+    category.value=known[name]||path.slice(5,-1).reverse().find(v=>Array.from(category.options).some(o=>o.value===v))||''
+    category.disabled=!!known[name]
+    const row=document.createElement('p')
+    row.style.overflowWrap='anywhere'
+    row.append(path.slice(1).join('/'),document.createElement('br'),category)
+    list.append(row)
+    pendingModels.push({link,category})
+  }
+  $('routeStart').disabled=routeSending||routeWatch
+ }catch{list.textContent='Enter 1–16 public Hugging Face .safetensors links, one per line.'}
+}
+$('reviewLinks').onclick=()=>reviewModels($('modelLinks').value.trim().split(/\s+/))
+$('modelLinks').oninput=()=>{$('routeList').replaceChildren();pendingModels=[];$('routeStart').disabled=true}
+window.addEventListener('renderlink-review',e=>{
+ if(!last||!(last.host||last.ok))return
+ const urls=JSON.parse(e.detail)
+ navigate('models')
+ $('modelLinks').value=urls.join('\n')
+ reviewModels(urls)
+ $('routeList').scrollIntoView({block:'center'})
+})
+let routeWatch=false
+async function transfer(items){
+ if(routeSending)return
+ routeSending=true
+ $('routeStart').disabled=true
+ try{
+  const state=JSON.parse(await call('transfer',{Items:items}))
+  routeWatch=state.busy
+  $('routeStatus').textContent=state.busy?(items?'Sent to Windows…':state.message||'Windows busy…'):state.message
+  if(!state.busy)scan()
+ }catch(e){$('routeStatus').textContent=e.message;routeWatch=false}
+ finally{routeSending=false;$('routeStart').disabled=routeWatch||!pendingModels.length}
+}
+$('routeStart').onclick=()=>{
+ const items=pendingModels.map(m=>({URL:m.link,Category:m.category.value}))
+ if(items.some(m=>!m.Category)){alert('Choose a Windows folder for each model.');return}
+ if(items.length)transfer(items)
+}
+
 let checkingWan=false
 async function wanCheck(install=false){
  if(checkingWan)return
@@ -186,7 +251,7 @@ async function wanCheck(install=false){
  button.disabled=true
  try{
  const result=JSON.parse(await call(install?'wan-install':'wan-status'))
- if(!Array.isArray(result.missing))throw Error('Update Windows RenderLink to RC5.')
+ if(!Array.isArray(result.missing))throw Error('Update Windows RenderLink to RC6.')
  info.textContent=[result.message,...result.missing].filter(Boolean).join('\n')
  button.disabled=result.busy||!result.missing.length
  button.textContent=!result.missing.length?'Installed':result.busy?'Windows busy…':'Download missing Wan models'

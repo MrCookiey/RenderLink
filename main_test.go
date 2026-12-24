@@ -126,7 +126,7 @@ type fixtureTransport struct{ http.RoundTripper }
 
 func (f fixtureTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	if r.URL.Host == "huggingface.co" {
-		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader("fixture")), ContentLength: 7, Header: make(http.Header)}, nil
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader("fixture")), ContentLength: 7, Header: http.Header{"X-Linked-Etag": []string{digest([]byte("fixture"))}}}, nil
 	}
 	return f.RoundTripper.RoundTrip(r)
 }

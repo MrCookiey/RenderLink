@@ -147,6 +147,19 @@ func servePC(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get("Origin") != "" {
 		r.Header.Set("Origin", local)
 	}
+	if r.URL.Path == transferPath {
+		if r.Method != "POST" || r.Header.Get("X-RenderLink-Catalog") != "models" {
+			http.Error(w, "Use RenderLink Models", 403)
+			return
+		}
+		var items []modelRequest
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384)).Decode(&items) != nil {
+			http.Error(w, "Invalid list", 400)
+			return
+		}
+		transferPC(w, items)
+		return
+	}
 	if r.URL.Path == wanRoute {
 		if r.Header.Get("X-RenderLink-Catalog") != "wan" || (r.Method != "GET" && r.Method != "POST") {
 			http.Error(w, "Use Models in RenderLink", 403)
@@ -255,6 +268,7 @@ func control(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var a struct {
+		Items               []modelRequest
 		Pair                *Pair
 		Leave               bool
 		URL, Hash, Category string
@@ -268,6 +282,8 @@ func control(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/queue", "/system_stats", "/history", "/models", "/gpu", "/remove", "/interrupt":
 		studio(w, r, a.Category, a.IP)
+	case "/transfer":
+		transferControl(w, r, p, a.Items)
 	case "/wan-status", "/wan-install":
 		wanControl(w, r, p)
 	case "/model":

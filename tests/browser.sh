@@ -5,7 +5,7 @@ cp integrations/ReelsFactory/*.py integrations/ReelsFactory/Wan-Starter.json "$d
 cp *.go ui.html go.mod tests/check.py "$d/"
 cd "$d"
 mkdir sim temp
-cp main.go lifecycle.go studio.go install.go reconnect.go download.go hide_*.go ui.html sim/
+cp routing.go main.go lifecycle.go studio.go install.go reconnect.go download.go hide_*.go ui.html sim/
 sed -i 's/18444/18445/g;s/8188/8189/g' sim/main.go
 sed -i 's@"https://" + p.IP + ":18443"@"https://127.0.0.1:18443"@g' sim/main.go
 go build -buildvcs=false -o macsim ./sim

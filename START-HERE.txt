@@ -1,9 +1,37 @@
-RenderLink 2.0 RC5   |   Windows 11 x64 + Apple Silicon Mac
+RenderLink 2.0 RC6   |   Windows 11 x64 + Apple Silicon Mac
 ============================================================
 Use both apps on a trusted home network. Each opens a local dashboard in your
 default browser. No Python, SSH, or terminal setup is needed. These builds
 have no verified publisher signature or Apple notarization. If blocked, keep
 your protections on and review or build the supplied source before use.
+
+RC6 MODEL DOWNLOADS
+Quit idle RC5 apps and update both computers. Keep your models and pairing.
+In RenderLink > Models you can still download missing Wan 2.1 files.
+To send other public .safetensors links, paste them in Send models to
+Windows, one per line. Review links, choose any unknown folders and click
+Download on Windows. Check publisher and license. Up to 16 links per batch.
+New downloads require a matching SHA-256. Existing nonempty files are
+skipped. Keep Windows running. Refresh ComfyUI when the transfer finishes.
+
+OPTIONAL BROWSER BRIDGE ON MAC
+Keep RenderLink-Bridge in a permanent folder. In Chrome visit
+chrome://extensions, turn on Developer mode, click Load unpacked and choose
+the folder containing manifest.json. Reload RenderLink, ComfyUI and Hugging
+Face. Keep one connected dashboard open at 127.0.0.1:18444 in this browser.
+The extension runs on huggingface.co and 127.0.0.1. Its handlers use the
+dashboard and local ComfyUI port 8188. No pairing file goes into Chrome.
+Use a regular left click. On the English Wan 2.1 template click Download
+assets & open or an individual download arrow. The bulk action opens the
+workflow for editing. Wait for the Windows download before running it.
+Hugging Face public model download links also open the dashboard review.
+Confirm with Download on Windows. Unsupported templates, localized labels,
+different frontend versions and custom download buttons may be missed.
+Only model files are routed. Use the paste option for unsupported buttons.
+Private or gated files, non-model assets and names containing spaces are
+unsupported. Disable or remove the extension at chrome://extensions to
+restore normal browser behavior. Browser downloads already started on
+the Mac are unaffected.
 
 WINDOWS FIRST
 1. Extract the Windows ZIP into a permanent folder and open RenderLink.exe.
@@ -22,7 +50,7 @@ WINDOWS FIRST
    to the Mac, ideally by USB. Treat it like a password.
 
 MAC
-Use RenderLink-Mac.zip and RenderLink-Windows.zip from v2.0.0-rc.5.
+Use RenderLink-Mac.zip and RenderLink-Windows.zip from v2.0.0-rc.6.
 If macOS reports damage, stop. Discard only the affected app. Keep your
 pairing file private and leave security settings unchanged. The Mac package
 workflow verifies the extracted app on Apple Silicon before publishing.

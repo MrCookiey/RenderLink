@@ -43,6 +43,12 @@ with simulator() as (initial,restart), sync_playwright() as sp:
  p.wait_for_function("document.querySelector('#wanDownload').textContent==='Installed'", timeout=12000)
  assert p.is_disabled('#wanDownload')
  print("Paired model download passed")
+ p.fill('#modelLinks','https://huggingface.co/example/test/blob/main/loras/test.safetensors?download=true')
+ p.click('#reviewLinks')
+ assert p.input_value('#routeList select')=='loras'
+ p.click('#routeStart')
+ p.wait_for_function("document.querySelector('#routeStatus').textContent.startsWith('Complete.')",timeout=15000)
+ print("Remote link installation passed")
  # Navigate the same tab to the new session, without a manual refresh.
  for _ in range(3):
   fresh=restart()

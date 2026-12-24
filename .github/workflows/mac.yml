@@ -19,6 +19,13 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - name: Test unpacked browser extension in Chromium
+        run: |
+          python3 -m venv "$RUNNER_TEMP/bridge-test"
+          source "$RUNNER_TEMP/bridge-test/bin/activate"
+          python -m pip install playwright==1.56.0
+          python -m playwright install chromium
+          python tests/extension.py
       - name: Build and seal the entire Apple Silicon app
         run: |
           set -eu
@@ -32,6 +39,7 @@ jobs:
           codesign --verify --strict --verbose=2 "$app"
           cp START-HERE.txt Go-LICENSE.txt Mac/
           git archive HEAD integrations/ReelsFactory | tar -xf - -C Mac --strip-components 1
+          cp -R RenderLink-Bridge Mac/
           ditto -c -k Mac RenderLink-Mac.zip
       - name: Verify extracted bundle and launch dashboard
         run: |
@@ -39,6 +47,7 @@ jobs:
           ditto -x -k RenderLink-Mac.zip unpacked
           app=unpacked/RenderLink.app
           codesign --verify --strict --verbose=2 "$app"
+          test -f unpacked/RenderLink-Bridge/manifest.json
           test -f unpacked/ReelsFactory/README.txt
           test "$(uname -m)" = arm64
           "$app/Contents/MacOS/RenderLink" > "$RUNNER_TEMP/startup.log" 2>&1 &
@@ -54,5 +63,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v2.0.0-rc.5 >/dev/null 2>&1; then exit 0; fi
-          gh release create v2.0.0-rc.5 RenderLink-Mac.zip RenderLink-Windows.zip --target "$GITHUB_SHA" --prerelease --title "RenderLink RC5 | Automatic Wan model installation" --notes "Update both apps. In RenderLink > Models, choose Download missing Wan models to install Wan 2.1 1.3B, UMT5 and the VAE directly on Windows. Up to 9.15 GB. Existing files are skipped. Refresh ComfyUI after installation. Windows x64 unsigned. Apple Silicon ad hoc signed without notarization. Leave security protections enabled."
+          if gh release view v2.0.0-rc.6 >/dev/null 2>&1; then exit 0; fi
+          gh release create v2.0.0-rc.6 RenderLink-Mac.zip RenderLink-Windows.zip --target "$GITHUB_SHA" --prerelease --title "RenderLink RC6 | Send model downloads to Windows" --notes "Update both apps. In Chrome on Mac load the unpacked RenderLink-Bridge folder from the Mac ZIP and refresh your tabs. Keep the paired RenderLink dashboard open in that browser. Review supported ComfyUI or Hugging Face links in Models, then click Download on Windows. Public .safetensors only. See START-HERE.txt for limitations and setup. Windows unsigned. Apple Silicon ad hoc signed without Apple notarization."

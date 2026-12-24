@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "RenderLink • Send models to Windows",
+  "version": "2.0.6",
+  "description": "Review ComfyUI template models and public Hugging Face downloads in your open local RenderLink dashboard.",
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": {"service_worker":"worker.js"},
+  "content_scripts": [{
+    "matches": ["http://127.0.0.1/*","https://huggingface.co/*"],
+    "js": ["bridge.js"], "run_at":"document_start"
+  }]
+}
