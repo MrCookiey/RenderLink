@@ -22,8 +22,25 @@ func mock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch r.URL.Path {
+	case "/prompt":
+		data, _ := io.ReadAll(r.Body)
+		if strings.Contains(string(data), "fixture scene") {
+			io.WriteString(w, `{"prompt_id":"mock-id"}`)
+		} else {
+			w.Write(data)
+		}
+	case "/history/mock-id":
+		io.WriteString(w, `{"mock-id":{"outputs":{"11":{"images":[{"filename":"fixture.mp4","type":"output"}]}}}}`)
+	case "/view":
+		http.ServeFile(w, r, "fixture.mp4")
+	case "/queue":
+		io.WriteString(w, `{"queue_running":[],"queue_pending":[[1,"example"]]}`)
+	case "/history":
+		io.WriteString(w, `{}`)
+	case "/models/checkpoints":
+		io.WriteString(w, `["sample.safetensors"]`)
 	case "/system_stats":
-		io.WriteString(w, `{"devices":[{"name":"cuda:0 NVIDIA mock","vram_total":12884901888}]}`)
+		io.WriteString(w, `{"devices":[{"name":"cuda:0 NVIDIA mock","vram_total":12884901888,"vram_free":8589934592}]}`)
 	case "/ws":
 		key := sha1.Sum([]byte(r.Header.Get("Sec-WebSocket-Key") + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"))
 		c, b, _ := w.(http.Hijacker).Hijack()
@@ -41,7 +58,7 @@ func TestLink(t *testing.T) {
 	host = true
 	cert := setup()
 	p := peer
-	if !valid(Pair{"192.168.2.25", p.Pin, p.Token}) || valid(Pair{"8.8.8.8", p.Pin, p.Token}) {
+	if !valid(Pair{"192.168.2.25", p.Pin, p.Token, ""}) || valid(Pair{"8.8.8.8", p.Pin, p.Token, ""}) {
 		t.Fatal("address")
 	}
 	setup()
@@ -116,7 +133,7 @@ func TestDemo(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	go http.Serve(ln, http.HandlerFunc(servePC))
+	go http.Serve(tracker{ln}, http.HandlerFunc(servePC))
 	go http.ListenAndServe("127.0.0.1:8188", http.HandlerFunc(mock))
 	os.WriteFile("demo.url", []byte("http://"+ui+"/#"+secret), 0600)
 	http.ListenAndServe(ui, http.HandlerFunc(control))

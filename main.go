@@ -38,7 +38,7 @@ var peer Pair
 var local = "http://127.0.0.1:8188"
 var gateway = "127.0.0.1:8188"
 
-type Pair struct{ IP, Pin, Token string }
+type Pair struct{ IP, Pin, Token, Name string }
 
 func path(s string) string   { return filepath.Join(dir, s) }
 func random() string         { b := make([]byte, 32); rand.Read(b); return hex.EncodeToString(b) }
@@ -66,13 +66,15 @@ func ips() []string {
 	}
 	return a
 }
-func save(p Pair) error { b, _ := json.Marshal(p); return os.WriteFile(path("pair.json"), b, 0600) }
 func setup() tls.Certificate {
 	b, e := os.ReadFile(path("pair.json"))
 	if e == nil {
 		json.Unmarshal(b, &peer)
 	}
 	if !host {
+		if !valid(peer) {
+			peer = Pair{}
+		}
 		return tls.Certificate{}
 	}
 	seed, e := os.ReadFile(path("key"))
@@ -99,7 +101,7 @@ func must(e error) {
 }
 func current() Pair { mu.Lock(); defer mu.Unlock(); return peer }
 func transport(p Pair) *http.Transport {
-	return &http.Transport{DisableKeepAlives: true, DialContext: (&net.Dialer{Timeout: 4 * time.Second}).DialContext, TLSHandshakeTimeout: 5 * time.Second, TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13, InsecureSkipVerify: true, // Require the exact public key from the pairing file instead of a public CA.
+	return &http.Transport{IdleConnTimeout: 45 * time.Second, MaxIdleConnsPerHost: 8, DialContext: (&net.Dialer{Timeout: 4 * time.Second}).DialContext, TLSHandshakeTimeout: 5 * time.Second, TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13, InsecureSkipVerify: true, // Require the exact public key from the pairing file instead of a public CA.
 		VerifyConnection: func(c tls.ConnectionState) error {
 			if len(c.PeerCertificates) > 0 {
 				if k, ok := c.PeerCertificates[0].PublicKey.(ed25519.PublicKey); ok && digest(k) == p.Pin {
@@ -120,7 +122,7 @@ func proxy(to string, p Pair) *httputil.ReverseProxy {
 		}
 	}}
 	if p.Token != "" {
-		rp.Transport = transport(p)
+		rp.Transport = pooled(p)
 	}
 	return rp
 }
@@ -144,6 +146,10 @@ func servePC(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get("Origin") != "" {
 		r.Header.Set("Origin", local)
 	}
+	if r.URL.Path == "/_renderlink/gpu" {
+		gpu(w)
+		return
+	}
 	proxy(local, Pair{}).ServeHTTP(w, r)
 }
 func serveMac(w http.ResponseWriter, r *http.Request) {
@@ -152,7 +158,18 @@ func serveMac(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Open RenderLink to pair", 403)
 		return
 	}
+	if r.URL.Path == "/_renderlink/identity" {
+		io.WriteString(w, `{"bridge":"RenderLink 2"}`)
+		return
+	}
 	proxy(endpoint(p), p).ServeHTTP(w, r)
+}
+func client(p Pair) *http.Client {
+	c := &http.Client{Timeout: 6 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	if p.Token != "" {
+		c.Transport = pooled(p)
+	}
+	return c
 }
 func status(p Pair) (string, bool) {
 	addr := local
@@ -162,7 +179,7 @@ func status(p Pair) (string, bool) {
 			return "Waiting for a pairing file", false
 		}
 		addr = endpoint(p)
-		c.Transport = transport(p)
+		c.Transport = pooled(p)
 	}
 	req, _ := http.NewRequest("GET", addr+"/system_stats", nil)
 	if !host {
@@ -196,7 +213,7 @@ func message(s string) { mu.Lock(); note = s; mu.Unlock() }
 func job(fn func() error) {
 	mu.Lock()
 	defer mu.Unlock()
-	if busy {
+	if busy || stopping {
 		return
 	}
 	busy = true
@@ -228,12 +245,25 @@ func control(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var a struct {
-		Pair       Pair
-		IP, Folder string
+		Pair                *Pair
+		Leave               bool
+		URL, Hash, Category string
+		IP, Folder          string
 	}
-	json.NewDecoder(io.LimitReader(r.Body, 8192)).Decode(&a)
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&a) != nil {
+		http.Error(w, "Invalid request", 400)
+		return
+	}
 	p := current()
 	switch r.URL.Path {
+	case "/queue", "/system_stats", "/history", "/models", "/gpu", "/remove", "/interrupt":
+		studio(w, r, a.Category, a.IP)
+	case "/model":
+		if !host {
+			http.Error(w, "Use the PC", 403)
+			return
+		}
+		job(func() error { return downloadModel(a.URL, a.Hash, a.Category) })
 	case "/state":
 		mu.Lock()
 		n, b := note, busy
@@ -241,11 +271,15 @@ func control(w http.ResponseWriter, r *http.Request) {
 		s, ok := "Connection unavailable", false
 		if !unavailable {
 			s, ok = status(p)
+			if !host && !ok && valid(p) {
+				reconnect(p)
+			}
 		}
 		json.NewEncoder(w).Encode(map[string]any{"host": host, "ips": ips(), "ip": p.IP, "busy": b, "note": n, "device": s, "ok": ok, "paired": valid(p), "folder": root()})
 	case "/pair":
 		if host {
 			p.IP = a.IP
+			p.Name, _ = os.Hostname()
 			if !valid(p) {
 				http.Error(w, "Select a private IPv4 address", 400)
 				return
@@ -253,38 +287,9 @@ func control(w http.ResponseWriter, r *http.Request) {
 			json.NewEncoder(w).Encode(p)
 			return
 		}
-		if valid(a.Pair) {
-			p = a.Pair
-		}
-		if a.IP != "" {
-			p.IP = a.IP
-		}
-		if !valid(p) {
-			http.Error(w, "Invalid pairing file or IP", 400)
-			return
-		}
-		if e := save(p); e != nil {
-			http.Error(w, e.Error(), 500)
-			return
-		}
-		mu.Lock()
-		peer = p
-		note = "Connection saved"
-		mu.Unlock()
+		change(w, a.Pair, a.IP, false)
 	case "/forget":
-		mu.Lock()
-		if host {
-			peer.Token = random()
-			note = "Old pairing files revoked. Restart to close existing streams."
-		} else {
-			peer = Pair{}
-			note = "Pairing removed. Quit to close active streams."
-		}
-		e := save(peer)
-		mu.Unlock()
-		if e != nil {
-			http.Error(w, e.Error(), 500)
-		}
+		change(w, nil, "", true)
 	case "/start":
 		if host {
 			job(func() error { return start(a.Folder) })
@@ -294,12 +299,7 @@ func control(w http.ResponseWriter, r *http.Request) {
 			job(install)
 		}
 	case "/quit":
-		mu.Lock()
-		if child != nil {
-			child.Process.Kill()
-		}
-		mu.Unlock()
-		go func() { time.Sleep(200 * time.Millisecond); os.Exit(0) }()
+		quit(w, a.Leave)
 	default:
 		http.NotFound(w, r)
 	}
@@ -345,6 +345,7 @@ func main() {
 		unavailable = true
 		message("Port busy: " + addr + ". Quit, close the conflicting app and reopen RenderLink.")
 	} else {
+		ln = tracker{ln}
 		if host {
 			ln = tls.NewListener(ln, &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS13})
 		}

@@ -1,9 +1,25 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>RenderLink</title>
 <style>
 *{box-sizing:border-box}body{background:#101516;color:#f5f6f2;font:15px/1.55 system-ui;margin:0}main{max-width:800px;margin:auto;padding:5vh 22px}header,footer,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{justify-content:space-between}b{font-size:20px;letter-spacing:-.8px}i{display:inline-block;vertical-align:middle;width:27px;height:24px;background:repeating-linear-gradient(90deg,#bcfa90 0 6px,transparent 6px 10px);transform:skew(-20deg);margin-right:10px}small,label,summary{font-size:12px;font-weight:600;color:#abc0bc;letter-spacing:.5px}h1{font-size:clamp(32px,6vw,49px);letter-spacing:-2px;line-height:1.1;margin:44px 0 14px}p{color:#b2c1bf;margin:8px 0 18px;overflow-wrap:anywhere}section{padding:24px;background:#1a2223;border:1px solid #303c3e;border-radius:18px;margin:16px 0}h2{margin:0;font-size:19px;letter-spacing:-.5px}button,.btn,input,select{border:1px solid #415052;border-radius:10px;font:inherit;padding:11px 15px;background:#253032;color:white;max-width:100%}button,.btn,summary{cursor:pointer}button,.btn{font-weight:600;font-size:14px;text-decoration:none}button:hover,.btn:hover{filter:brightness(1.15)}.primary{background:#bcfa90;color:#12230e;border:1px solid #bcfa90}button:disabled{opacity:.45}input{width:100%;background:#101516;margin:8px 0 14px}a{color:#bcfa90}#device,#note{font:13px/1.6 ui-monospace,monospace}#note{color:#f1ce92;margin:8px 0}details{margin:18px 0}footer button{background:none;color:#c5cfce;border:none}#badge{border:1px solid #425453;border-radius:50px;padding:6px 14px}#badge.on{color:#bcfa90;border-color:#598448}[hidden]{display:none!important}
+
+body{background:radial-gradient(ellipse at top right,#1b312b,transparent 55%),#0d1213;min-height:100vh}
+main{max-width:900px}header{padding-bottom:22px;border-bottom:1px solid #34413f}
+#metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+article{background:#1b2726;border-radius:13px;padding:16px}strong{display:block;font-size:21px;margin-top:9px;letter-spacing:-.6px}
+#jobs div,#recent a{display:flex;justify-content:space-between;align-items:center;padding:9px 0;overflow-wrap:anywhere;border-top:1px solid #33403d}
+#recent a{gap:12px;justify-content:start}#recent img{width:72px;height:54px;border-radius:7px;object-fit:cover}
+#inventory{max-height:150px;overflow:auto;white-space:pre-line;overflow-wrap:anywhere}
+#modelForm{margin-top:15px}#note:empty{display:none}footer{margin-top:20px}
+@media(max-width:520px){section{padding:16px}main{padding:24px 14px}h1{margin-top:26px}#badge{font-size:10px}}
 </style>
-<main><header><b><i></i>RenderLink</b><small id=badge>CHECKING</small></header>
+<main><header><b><i></i>RenderLink <small> / 2.0 RC1</small></b><small id=badge>CHECKING</small></header>
 <h1 id=title>Connecting…</h1><small id=role></small><p id=device></p>
+<div id=metrics hidden></div>
+<div id=studio hidden>
+<section><div class=row style="justify-content:space-between"><h2>Render queue</h2><button id=interrupt>Interrupt current</button></div>
+<p id=counts></p><div id=jobs></div>
+<details><summary>Recent outputs</summary><p>Open a file to preview or save it.</p><div id=recent></div></details>
+</section></div>
 <div id=win hidden>
 <section><h2>01　Start the engine</h2><p>Install ComfyUI Portable for NVIDIA or use your own copy. Keep this PC awake while rendering.</p>
 <div class=row><button id=install class=primary>Install & start</button><button id=start>Start existing copy</button></div>
@@ -13,6 +29,11 @@
 <div id=mac hidden><section><h2 id=pairtitle>Pair with Windows</h2><p id=guide>Open the pairing file from your PC to connect securely.</p>
 <div class=row><button class=primary id=import>Import pairing file</button><input hidden type=file id=file accept=".json"><a hidden class="primary btn" href="http://127.0.0.1:8188" id=open target=_blank>Open ComfyUI ↗</a></div>
 <details id=change><summary>PC address changed?</summary><input id=ip aria-label="Windows IP address"><button id=update>Save address</button></details></section></div>
+<section id=library hidden><div class=row><h2>Models</h2><select id=category aria-label="Model folder"><option>checkpoints</option><option>diffusion_models</option><option>text_encoders</option><option>vae</option><option>loras</option></select><button id=scan>Refresh</button></div>
+<p id=inventory></p><details id=modelForm><summary>Download a verified model on Windows</summary>
+<p>Use a public Hugging Face file you trust. Check its license and copy the SHA-256 from the file details. Saved in the selected portable installation.</p>
+<label>Direct file URL<input id=url placeholder="https://huggingface.co/…/resolve/main/model.safetensors"></label>
+<label>SHA-256<input id=hash maxlength=64></label><button id=download>Download and verify</button></details></section>
 <p id=note role=status></p>
 <footer><small>LOCAL NETWORK　/　TLS 1.3</small><div><button id=forget>Forget</button><button id=quit>Quit RenderLink</button></div></footer></main>
 <script>
@@ -21,11 +42,14 @@ async function call(action,data={}){
  const res=await fetch('/'+action,{method:'POST',headers:{'X-Control':sec},body:JSON.stringify(data)})
  if(!res.ok)throw Error(await res.text());return await res.text()
 }
-let first=true,closed=false,serial=0;
+let scanned=false,first=true,closed=false,serial=0;
 async function refresh(){
  let id=++serial;
  try{
  let s=JSON.parse(await call('state'));if(id!==serial||closed)return;
+ $('studio').hidden=$('metrics').hidden=!s.ok
+ $('library').hidden=!s.host&&!s.ok;$('modelForm').hidden=!s.host;$('download').disabled=s.busy
+ if(s.ok){monitor(id);if(!scanned){scan();scanned=true}}else{scanned=false;$('inventory').textContent='Start ComfyUI to see installed models.'}
  $('win').hidden=!s.host;$('mac').hidden=s.host;
  $('role').textContent=s.host?'WINDOWS  /  GPU SERVER':'MAC  /  '+(s.ip||'CLIENT')
  $('title').textContent=s.ok?'Ready to render':s.busy?'Setting up…':s.host?'Set up your PC':s.paired?'Waiting for your PC':'Connect your Mac'
@@ -49,7 +73,44 @@ $('export').onclick=async()=>{try{let b=await call('pair',{IP:$('ips').value}),a
 $('import').onclick=()=>$('file').click()
 $('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{if(f.size>4096)throw Error();let p=JSON.parse(await f.text());if(!p.Token)throw Error();await act('pair',{Pair:p})}catch{alert('Choose the JSON pairing file from RenderLink.')}e.target.value=''}
 $('update').onclick=()=>act('pair',{IP:$('ip').value})
-$('forget').onclick=()=>{if(confirm('Remove saved pairing? Quit both apps to close active streams.'))act('forget')}
-$('quit').onclick=async()=>{if(confirm('Stop RenderLink and any ComfyUI process it started? Active jobs may be lost.')){await call('quit');closed=true;document.querySelector('main').innerHTML='<h1>RenderLink stopped</h1>You can close this tab.'}}
+$('forget').onclick=()=>{if(confirm('Remove pairing and disconnect active streams now? Windows jobs may continue.'))act('forget')}
+
+function node(tag,text){let n=document.createElement(tag);n.textContent=text;return n}
+async function scan(){try{let c=$('category').value, models=JSON.parse(await call('models',{Category:c}));if(c===$('category').value)$('inventory').textContent=models.join('\n')||'No models in this folder.'}catch{$('inventory').textContent='Model list unavailable.'}}
+$('scan').onclick=$('category').onchange=scan
+$('download').onclick=()=>{if(confirm('Download to '+$('category').value+' on this PC?'))act('model',{URL:$('url').value.trim(),Hash:$('hash').value.trim(),Category:$('category').value})}
+$('interrupt').onclick=()=>{if(confirm('Interrupt the current ComfyUI job, including jobs started by another client?'))act('interrupt')}
+async function monitor(id){
+ const read=async route=>{try{return JSON.parse(await call(route))}catch{return null}}
+ let t=performance.now(),ms
+ const [stats,q,g,h]=await Promise.all([read('system_stats').then(v=>{ms=Math.round(performance.now()-t);return v}),read('queue'),read('gpu'),read('history')])
+ if(id!==serial||closed)return
+ const d=stats?.devices?.find(x=>x.name?.toLowerCase().includes('cuda'))
+ $('metrics').replaceChildren()
+ function metric(k,v){const a=node('article','');a.append(node('small',k),node('strong',v));$('metrics').append(a)}
+ const unit=(x,u)=>Number.isFinite(parseFloat(x))?Math.round(parseFloat(x))+u:'—'
+ metric('VRAM USED',d?.vram_free!=null?((d.vram_total-d.vram_free)/2**30).toFixed(1)+' GiB':'—')
+ metric('GPU 01',unit(g?.[0],'%'));metric('TEMP',unit(g?.[1],' °C'));metric('POWER',unit(g?.[2],' W'));metric('API RESPONSE',stats?ms+' ms':'—')
+ let running=q?.queue_running||[],pending=q?.queue_pending||[]
+ $('counts').textContent=q?running.length+' running  /  '+pending.length+' waiting':'Queue unavailable'
+ $('interrupt').disabled=!running.length;$('jobs').replaceChildren()
+ for(let job of pending.slice(0,20)){
+ let row=node('div','Waiting · '+String(job[1]).slice(0,12)),btn=node('button','Remove')
+ btn.onclick=()=>{if(confirm('Remove this pending job?'))act('remove',{IP:job[1]})};row.append(btn);$('jobs').append(row)
+ }
+ $('recent').replaceChildren()
+ for(const job of Object.values(h||{}).reverse())for(const out of Object.values(job.outputs||{}))for(const f of [...(out.images||[]),...(out.gifs||[]),...(out.videos||[])]){
+ if(f.type!=='output'||$('recent').childElementCount>=8)continue
+ let a=node('a',f.filename);a.href='http://127.0.0.1:8188/view?'+new URLSearchParams({filename:f.filename,type:'output',subfolder:f.subfolder||''});a.target='_blank';a.rel='noreferrer'
+ if(/\.(png|jpg|jpeg|webp)$/i.test(f.filename)){let img=node('img','');img.loading='lazy';img.src=a.href;img.alt='';a.prepend(img)}
+ $('recent').append(a)
+ }
+ if(!$('recent').childElementCount)$('recent').textContent=h?'No recent files':'History unavailable'
+}
+$('quit').onclick=async()=>{
+ if(!confirm('Quit RenderLink? A managed ComfyUI will stop if idle.'))return
+ try{try{await call('quit')}catch(e){if(!confirm(e.message+' Quit the bridge only and leave ComfyUI running?'))return;await call('quit',{Leave:true})}
+ closed=true;document.querySelector('main').innerHTML='<h1>RenderLink stopped</h1>You can close this tab.'}catch(e){alert(e.message)}
+}
 refresh();setInterval(()=>{if(!closed)refresh()},6500)
 </script></html>

@@ -1,4 +1,4 @@
-RenderLink 1.0 beta   |   Windows 11 x64 + Apple Silicon Mac
+RenderLink 2.0 RC1   |   Windows 11 x64 + Apple Silicon Mac
 ============================================================
 Use both apps on a trusted home network. Each opens a local dashboard in your
 default browser. No Python, SSH, or terminal setup is needed. These builds
@@ -32,7 +32,7 @@ MAC
    Cloud/API nodes may send data externally and cost money.
 6. A compatible Mac client can use http://127.0.0.1:8188 while connected.
    Test via http://127.0.0.1:8188/system_stats in the Mac browser.
-   Reels Factory needs its own ComfyUI integration. This bridge does not
+   The optional Reels Factory companion includes a Windows render mode. This bridge does not
    give other Mac programs a CUDA device or merge the computers' memory.
 
 LATER
@@ -43,9 +43,9 @@ Quit stops ComfyUI only if RenderLink launched it. Wait for jobs to finish.
 If the address changes use PC address changed? on Mac or export again.
 
 SECURITY & TROUBLESHOOTING
-The pairing file grants full ComfyUI API access. If lost, revoke pairing
-on Windows and quit immediately to terminate active connections. Restart
-and pair again. The server accepts private IPv4 or loopback clients on TCP
+The pairing file grants full ComfyUI API access. If lost, revoke pairing on Windows. Confirm that the dashboard reports
+success. This closes bridge connections. Jobs already on the PC may continue.
+If saving fails, close RenderLink until settings can be written. The server accepts private IPv4 or loopback clients on TCP
 18443 with a random credential over TLS 1.3. Mac checks the pinned PC key.
 The Mac bridge on loopback 8188 can be used by other local software.
 Keep the dashboard URL private. Its local port is 18444 on each machine.
@@ -58,6 +58,37 @@ Windows log and settings are in %LOCALAPPDATA%\RenderLink. Mac settings
 are in ~/Library/Application Support/RenderLink. To uninstall, quit, remove
 the app and remove its settings only after backing up workflows, models
 and output. Windows managed ComfyUI is inside the settings directory.
+
+UPGRADING AND RECOVERY
+Keep your old apps as a backup. Finish active work and quit both previous
+apps before opening these builds. Settings paths are unchanged. Export and
+import a new pairing file to enable hostname recovery. Keep it private.
+When the Mac dashboard is open it retries a paired PC hostname after a
+failed check. Your router must resolve the name. Manual IP changes work too.
+Use Install again to resume an interrupted ComfyUI package download.
+Two automatic restarts are attempted per launch after an abnormal exit.
+Never assume queued work survived a crash. Check history before retrying.
+A managed ComfyUI is stopped on quit only after an idle queue check.
+Avoid starting jobs from another client at the same time. When the queue
+is busy or unreadable, you can quit only the bridge and leave ComfyUI up.
+
+DASHBOARD
+GPU usage, temperature and power use NVIDIA's nvidia-smi for device 0.
+Dashes mean unavailable. API response includes server processing time.
+Interrupt affects the current job across clients. Remove affects a pending
+entry. Recent outputs links to saved files. Open ComfyUI for live progress.
+Models lists the running server's files. Downloads use the portable folder
+shown on Windows. Verify it matches your server before using this feature.
+Use only a trusted public Hugging Face resolve URL and SHA-256, up to 64 GiB
+per file on a disk with hard-link support. No existing model is overwritten.
+
+FIRST HARDWARE TEST
+1. Start Windows first. Check the intended GPU and confirm the model list.
+2. Pair the Mac. Check that both sides show the same GPU and queue.
+3. Run one small image in ComfyUI and open the result from Recent outputs.
+4. Try one 1-second draft in the Reels Factory companion before a longer job.
+5. With no jobs running, test reconnect and quit. For a pairing reset, revoke
+   on Windows, confirm Mac access stops, then re-pair with a fresh file.
 
 TEST SCOPE
 Cross-compiled on Linux. Tested with a mock GPU/API and simulated local

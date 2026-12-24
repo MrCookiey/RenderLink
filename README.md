@@ -1,26 +1,25 @@
-# RenderLink
+# RenderLink 2.0.0-rc.1
 
-Control a Windows NVIDIA ComfyUI server from an Apple Silicon Mac over a trusted home network.
+Run ComfyUI on Windows 11 x64 and work from Apple Silicon over your trusted home network. Both dashboards run in the default browser. This is an unsigned release candidate. The Mac app has not been notarized.
 
-**1.0 beta** · Windows 11 x64 · macOS ARM64
+Start with [setup and troubleshooting](START-HERE.txt). The [Reels Factory source companion](integrations/ReelsFactory/README.txt) is optional.
 
-## Quick start
+## What's included
 
-1. Launch RenderLink.exe on Windows. Allow private network access. Use **Install & start** or select an existing ComfyUI Portable folder.
-2. Wait for **CUDA ONLINE**, choose the PC's private IPv4 address and save the pairing file.
-3. Transfer the file privately to the Mac. Open RenderLink.app, import the file and click **Open ComfyUI**. Delete the exported copies.
-4. Choose a local workflow and install its models on Windows. Keep both apps running.
+- Paired TLS 1.3 connection with pinned PC key, reusable connections and HTTP/WebSocket forwarding. Pairing changes persist before confirmation and close existing bridge streams.
+- ComfyUI Portable installation with resume on retry and release digest verification. Up to two crash restarts per Windows app session for a managed process. No job replay.
+- Dashboard with VRAM usage, API response time, NVIDIA telemetry when available, pending job removal, current job interruption, recent files and model inventory.
+- Public Hugging Face safetensors downloads on the Windows host. A matching supplied hash and an available target path are required.
+- Optional per-scene routing between Mac MLX and Windows ComfyUI, with a starter Wan graph, automatic clip transfer and local FFmpeg assembly.
 
-[Setup, troubleshooting and removal](START-HERE.txt)
+## Reproduce
 
-## How it works
+From this folder with Go 1.26.5 and a POSIX shell, run `sh build.sh`. This runs Go tests and vet and builds both applications. For race checks on Linux with a C compiler, run `go test -race -cover .` separately.
 
-The Mac forwards local ComfyUI requests and WebSocket traffic from port 8188 to the Windows server on port 18443 using TLS 1.3, a pinned public key and a random credential. Each dashboard runs on loopback port 18444. CUDA runs on Windows. The bridge requires a ComfyUI-compatible client.
+For the simulated browser test use a disposable Linux environment, free loopback ports 8188, 8189 and 18443–18445, Python Playwright, FFmpeg and Chromium. Run `CHROMIUM=/path/to/chromium sh tests/browser.sh`. The harness uses loopback in place of a private PC address and simulated GPU responses.
 
-Treat pairing files as passwords. They grant full ComfyUI API access. Keep the ports off the public internet. Revoke lost credentials on the PC and quit both apps to close active sessions.
+Run `python3 -B integrations/ReelsFactory/test_route.py` with FFmpeg and ffprobe installed. A local stand-in returns synthetic clips. The test verifies routing decisions, graph substitution, transfer, concatenation, MP4 duration and cover creation.
 
-## Build and test
+## Validation boundary
 
-From a POSIX shell with Go 1.26.5 installed, run `sh build.sh`. The script runs tests, checks the source with go vet and builds Windows/RenderLink.exe and Mac/RenderLink.app. No external Go dependencies are required.
-
-Tests use a simulated GPU service. Native installation, GPU performance and OS firewall behavior still need hardware validation. Builds have no verified publisher signature or Apple notarization.
+Built and tested on Linux. Native launch, OS permissions, Windows extraction, live model transfers, NVIDIA metrics, MLX, real CUDA inference and Wi-Fi recovery still require hardware testing. Simulation results do not predict performance or establish that a particular workflow fits 12 GB of VRAM.
