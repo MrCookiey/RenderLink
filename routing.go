@@ -36,6 +36,10 @@ var wan22Files = []wanFile{
 	{"loras", "wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors", "d176c808d6fc461999b68e321efcb7501b20b8c3797523ed0df14f7d1deff11e"},
 }
 
+const photoURL = "https://huggingface.co/SG161222/RealVisXL_V5.0/resolve/main/RealVisXL_V5.0_fp16.safetensors"
+
+var photoModel = wanFile{"checkpoints", "RealVisXL_V5.0_fp16.safetensors", "6a35a7855770ae9820a3c931d4964c3817b6d9e3c6f9c4dabb5b3a94e5643b80"}
+
 func prepareTask(m modelRequest) (modelTask, error) {
 	var t modelTask
 	u, e := url.Parse(m.URL)
@@ -74,6 +78,12 @@ func prepareTask(m modelRequest) (modelTask, error) {
 			t.hash = f.hash
 			break
 		}
+	}
+	if name == photoModel.name {
+		if m.Category != photoModel.folder || m.URL != photoURL {
+			return t, bad
+		}
+		t.hash = photoModel.hash
 	}
 	t.modelRequest = m
 	t.dst, e = modelPath(m.URL, strings.Repeat("0", 64), m.Category)

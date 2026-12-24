@@ -37,6 +37,14 @@ func mock(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		json.NewEncoder(w).Encode(names)
+	case "/upload/image":
+		f, h, e := r.FormFile("image")
+		if e != nil {
+			http.Error(w, "upload", 400)
+			return
+		}
+		f.Close()
+		json.NewEncoder(w).Encode(inputs{"name": h.Filename, "type": "input"})
 	case "/prompt":
 		data, _ := io.ReadAll(r.Body)
 		if strings.Contains(string(data), "RenderLink/Story/") {
@@ -65,7 +73,7 @@ func mock(w http.ResponseWriter, r *http.Request) {
 	case "/history":
 		io.WriteString(w, `{}`)
 	case "/models/checkpoints":
-		io.WriteString(w, `["sample.safetensors"]`)
+		io.WriteString(w, `["sample.safetensors","RealVisXL_V5.0_fp16.safetensors"]`)
 	case "/system_stats":
 		io.WriteString(w, `{"devices":[{"name":"cuda:0 NVIDIA mock","vram_total":12884901888,"vram_free":8589934592}]}`)
 	case "/ws":

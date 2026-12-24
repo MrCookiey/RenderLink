@@ -1,4 +1,4 @@
-# RenderLink 2.0.0-rc.7
+# RenderLink 2.0.0-rc.8
 
 Run ComfyUI on Windows 11 x64 and work from Apple Silicon over your trusted home network. Both dashboards run in the default browser. This is an unsigned release candidate. The Mac app has not been notarized.
 
@@ -8,7 +8,9 @@ Start with [setup and troubleshooting](START-HERE.txt). The [Reels Factory sourc
 
 With the PC showing CUDA ONLINE, open **Storyboard** on the Mac. Write a scene description, generate four stills, revise individual images, and approve your choices in shot order. Enter a separate motion prompt to animate only the approved stills.
 
-- Windows runs Wan 2.1 single-frame generation and image-to-image revisions, then Wan 2.2 14B image-to-video with the four-step LoRAs. The RC6.1 server works with this Mac update.
+- Update both apps for RC8. Windows generates 768×1344 or 1344×768 images with [RealVisXL 5.0 FP16](https://huggingface.co/SG161222/RealVisXL_V5.0) and animates approved originals with Wan 2.2 14B and four-step LoRAs. Review the model license before downloading the 6.94 GB checkpoint to Windows.
+- Choose four camera prompts and a negative prompt. Creativity reduces text guidance from 7 to 4 and increases reference denoising from 0.25 to 0.85. Revisions use their own strength. Similarity and viewpoint changes can compete.
+- Only the center crop of a selected photo is sent to the paired PC, where it remains in ComfyUI/input. Save 2× PNG runs the built-in Lite2x network on the Mac CPU and saves through your browser. The enlarged copy is independent of video generation.
 - The Mac uses AVFoundation to resize and encode each shot as it arrives, overlapping with later generation, then joins the shots into a silent MP4 in `~/Movies/RenderLink`. The two computers retain separate GPU memory.
 - Portrait and landscape use a small center crop to fill 720×1280 or 1280×720. One approved image produces one shot. Several produce a sequence with cuts.
 - A packaged Mac build requires macOS, Go and the Swift compiler. Cross-compiling the Go binary alone leaves out StoryExport. Keep Windows outputs in place for revisions.

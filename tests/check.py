@@ -83,9 +83,23 @@ fi
  Path('StoryExport').chmod(0o700)
  p.click('#storyNav')
  p.fill('#idea','White Lexus')
+ p.set_input_files('#reference','fixture.png')
+ p.wait_for_selector('#crop')
+ p.select_option('#aspect','wide')
+ assert p.eval_on_selector('#crop','el=>el.width')==1344
+ p.select_option('#aspect','tall')
+ p.select_option('#angles label:first-child select',label='Wide')
+ p.fill('#negative','too much neon')
  p.click('#draft')
  p.wait_for_function("document.querySelectorAll('#cards img').length===4",timeout=20000)
  assert p.is_disabled('#animate')
+ with p.expect_download(timeout=30000) as download:
+  p.locator('#cards article').first.get_by_text('Save 2× PNG').click()
+ import struct
+ assert struct.unpack('>II',Path(download.value.path()).read_bytes()[16:24])==(576,1024)
+ p.click('#clearPhoto')
+ assert p.is_hidden('#crop')
+ print('Reference framing and neural PNG export passed')
  images=p.locator('#cards img')
  before=images.evaluate_all('imgs=>imgs.map(i=>i.src)')
  p.locator('#cards article').nth(2).get_by_text('Approve',exact=True).click()

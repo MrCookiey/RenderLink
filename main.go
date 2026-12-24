@@ -275,7 +275,11 @@ func control(w http.ResponseWriter, r *http.Request) {
 		URL, Hash, Category string
 		IP, Folder          string
 	}
-	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&a) != nil {
+	limit := int64(8192)
+	if r.URL.Path == "/story" {
+		limit = 8 << 20
+	}
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, limit)).Decode(&a) != nil {
 		http.Error(w, "Invalid request", 400)
 		return
 	}

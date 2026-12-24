@@ -1,16 +1,25 @@
-RenderLink 2.0 RC7   |   Windows 11 x64 + Apple Silicon Mac
+RenderLink 2.0 RC8   |   Windows 11 x64 + Apple Silicon Mac
 ============================================================
 Use both apps on a trusted home network. Each opens a local dashboard in your
 default browser. No Python, SSH, or terminal setup is needed. These builds
 have no verified publisher signature or Apple notarization. If blocked, keep
 your protections on and review or build the supplied source before use.
 
-STORYBOARD ON MAC (RC7)
-Keep a working Windows RC6.1 server or install RC7. Quit the Mac app when idle,
-replace RenderLink.app, reopen it and wait for CUDA ONLINE. Use the packaged
-Mac app so that its StoryExport helper is available.
-1. Open Storyboard. Type an image prompt, pick the framing and generate four
-   independent one-frame Wan 2.1 variations on the PC. Click a picture to enlarge.
+STORYBOARD ON MAC (RC8)
+Quit both apps when idle. Replace the Windows executable and Mac app with
+the RC8 builds. Keep ComfyUI and your models. Wait for CUDA ONLINE.
+1. Open Storyboard and describe the scene. Choose portrait or landscape.
+   Set each camera view or choose As written to use your prompt alone.
+   Optional JPEG, PNG or WebP (25 MB max) gets center-cropped as shown.
+   Generate 4 images checks for RealVisXL 5.0 FP16 (about 6.94 GB).
+   If missing, use Review missing models, then Download on Windows.
+   Review the license at https://huggingface.co/SG161222/RealVisXL_V5.0
+   After installation return to Storyboard and generate again.
+   The cropped PNG remains in ComfyUI/input on Windows as RenderLink-*.png.
+   To remove it, delete that input after the job. Reselect after page reload.
+   Try 25% creativity for closer resemblance, 75% for more variation.
+   Camera prompts guide the result. A single photo cannot guarantee new views.
+   Save 2× PNG runs Lite2x on the Mac and downloads a separate enlarged copy.
 2. Revise one picture with a new description of the target appearance. The
    image-to-image pass uses that picture, the change and the previous description.
    It is generative, so details may shift. Swap back restores one earlier version.
@@ -87,7 +96,7 @@ WINDOWS FIRST
    to the Mac, ideally by USB. Treat it like a password.
 
 MAC
-Use RenderLink-Mac.zip and RenderLink-Windows.zip from v2.0.0-rc.7.
+Use RenderLink-Mac.zip and RenderLink-Windows.zip from v2.0.0-rc.8.
 If macOS reports damage, stop. Discard only the affected app. Keep your
 pairing file private and leave security settings unchanged. The Mac package
 workflow verifies the extracted app on Apple Silicon before publishing.

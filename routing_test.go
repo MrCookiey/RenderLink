@@ -36,6 +36,13 @@ func TestWan22Routing(t *testing.T) {
 		os.WriteFile(p, nil, 0600)
 	}
 	os.WriteFile(path("folder"), []byte(dir), 0600)
+	task, err := prepareTask(modelRequest{photoURL, "checkpoints"})
+	if err != nil || task.hash != photoModel.hash || filepath.Base(task.dst) != photoModel.name {
+		t.Fatal("photo checkpoint", err)
+	}
+	if _, err := prepareTask(modelRequest{photoURL, "vae"}); err == nil {
+		t.Fatal("wrong photo folder")
+	}
 	if len(wan22Files) != 4 {
 		t.Fatal("expected four Wan 2.2 files")
 	}

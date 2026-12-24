@@ -19,6 +19,7 @@ import (
 
 type still struct{ File, Prompt string }
 type board struct {
+	photoOptions
 	Prompt, Motion, Status, Final string
 	Wide, Working                 bool
 	Cards                         [4]still
@@ -28,6 +29,8 @@ type board struct {
 	Missing                       []string
 }
 type storyRequest struct {
+	photoOptions
+	Photo          []byte
 	Action, Text   string
 	Index, Seconds int
 	Wide           bool
@@ -106,7 +109,21 @@ func storyControl(w http.ResponseWriter, r *http.Request, p Pair, a storyRequest
 		fail("Shorten your prompt.")
 		return
 	}
+	if len(a.Negative) > 2400 || a.Creativity < 0 || a.Creativity > 100 {
+		fail("Check negative prompt and creativity.")
+		return
+	}
+	for _, v := range a.Angles {
+		if len(v) > 120 {
+			fail("Invalid angle.")
+			return
+		}
+	}
 	switch a.Action {
+	case "upscale":
+		storyLock.Unlock()
+		exportPhoto(w, r, p, b.Cards[i].File)
+		return
 	case "approve":
 		if b.Cards[i].File == "" {
 			fail("Wait for the image.")
@@ -194,7 +211,12 @@ func storyHTTP(ctx context.Context, p Pair, route string, data any) (*http.Respo
 	}
 	var body io.Reader
 	method := "GET"
-	if data != nil {
+	contentType := "application/json"
+	if form, ok := data.(*photoForm); ok {
+		body = &form.Buffer
+		contentType = form.contentType
+		method = "POST"
+	} else if data != nil {
 		raw, _ := json.Marshal(data)
 		body = bytes.NewReader(raw)
 		method = "POST"
@@ -204,7 +226,7 @@ func storyHTTP(ctx context.Context, p Pair, route string, data any) (*http.Respo
 		return nil, e
 	}
 	req.Header.Set("X-RenderLink", p.Token)
-	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Content-Type", contentType)
 	c := client(p)
 	c.Timeout = 120 * time.Second
 	res, e := c.Do(req)
@@ -301,7 +323,7 @@ func copyShot(ctx context.Context, p Pair, file, dst string) error {
 func runStory(b *board, p Pair, a storyRequest) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Hour)
 	defer cancel()
-	models := wanFiles
+	models := []wanFile{photoModel}
 	if a.Action == "video" {
 		models = append(append([]wanFile{}, wanFiles[1:]...), wan22Files...)
 	}
@@ -322,6 +344,9 @@ func runStory(b *board, p Pair, a storyRequest) error {
 		}
 		if !found {
 			link := m.url()
+			if m == photoModel {
+				link = photoURL
+			}
 			if strings.HasPrefix(m.name, "wan2.2_") {
 				link = wan22Base + m.folder + "/" + m.name
 			}
@@ -333,15 +358,27 @@ func runStory(b *board, p Pair, a storyRequest) error {
 	}
 	switch a.Action {
 	case "generate":
-		draft := board{Prompt: a.Text, Wide: a.Wide, Working: true}
+		ref := ""
+		if len(a.Photo) > 0 {
+			var err error
+			ref, err = uploadPhoto(ctx, p, a.Photo, a.Wide)
+			if err != nil {
+				return err
+			}
+		}
+		draft := board{photoOptions: a.photoOptions, Prompt: a.Text, Wide: a.Wide, Working: true}
 		for i := 0; i < 4; i++ {
 			b.Status = fmt.Sprintf("Windows · Generating image %d of 4", i+1)
 			saveBoard(*b)
-			file, e := submitStory(ctx, p, storyGraph(a.Text, "", 0, a.Wide, 1), ".png")
+			prompt := a.Text
+			if a.Angles[i] != "" {
+				prompt = promptEdit(a.Angles[i], prompt)
+			}
+			file, e := submitStory(ctx, p, storyGraph(prompt, ref, 0, a.Wide, .25+.006*float64(a.Creativity), a.photoOptions), ".png")
 			if e != nil {
 				return e
 			}
-			draft.Cards[i] = still{file, a.Text}
+			draft.Cards[i] = still{file, prompt}
 			*b = draft
 		}
 		b.Status = "Choose your favorites or revise an image."
@@ -351,7 +388,7 @@ func runStory(b *board, p Pair, a storyRequest) error {
 		text := promptEdit(old.Prompt, a.Text)
 		b.Status = fmt.Sprintf("Windows · Revising image %d", i+1)
 		saveBoard(*b)
-		file, e := submitStory(ctx, p, storyGraph(text, old.File, 0, b.Wide, a.Strength), ".png")
+		file, e := submitStory(ctx, p, storyGraph(text, old.File, 0, b.Wide, a.Strength, a.photoOptions), ".png")
 		if e != nil {
 			return e
 		}
@@ -371,7 +408,7 @@ func runMovie(ctx context.Context, b *board, p Pair, a storyRequest) error {
 	}
 	tool := filepath.Join(filepath.Dir(exe), "StoryExport")
 	if _, e = os.Stat(tool); e != nil {
-		return errors.New("Use the packaged RC7 Mac app for MP4 export.")
+		return errors.New("Use the packaged RC8 Mac app for MP4 export.")
 	}
 	dest := movieDir()
 	if e = os.MkdirAll(dest, 0700); e != nil {
@@ -400,7 +437,7 @@ func runMovie(ctx context.Context, b *board, p Pair, a storyRequest) error {
 			b.Status += "   /   Mac · Preparing earlier shots"
 		}
 		saveBoard(*b)
-		file, e := submitStory(ctx, p, storyGraph(a.Text, b.Cards[i].File, a.Seconds, b.Wide, 1), ".mp4")
+		file, e := submitStory(ctx, p, storyGraph(a.Text, b.Cards[i].File, a.Seconds, b.Wide, 1, photoOptions{}), ".mp4")
 		if e != nil {
 			return e
 		}

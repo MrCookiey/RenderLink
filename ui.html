@@ -40,22 +40,32 @@ canvas{width:100%;height:215px;display:block;margin-top:18px}
 @media(max-width:1030px){#metrics{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.split{grid-template-columns:1fr}article{padding:13px}}
 #cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 #cards article{padding:11px;margin:0}#cards .row{gap:5px}#cards button{padding:7px 9px}
-#cards img,.emptyShot{width:100%;aspect-ratio:480/832;object-fit:contain;display:grid;place-items:center;margin:10px 0;border-radius:8px;background:#0d1014}
-#cards.wide img,#cards.wide .emptyShot{aspect-ratio:832/480}
+#cards img,.emptyShot{width:100%;aspect-ratio:768/1344;object-fit:contain;display:grid;place-items:center;margin:10px 0;border-radius:8px;background:#0d1014}
+#cards.wide img,#cards.wide .emptyShot{aspect-ratio:1344/768}
 .emptyShot{font-size:36px;color:#3b424e;font-weight:600}#cards .accepted{border-color:var(--lime);background:#1a241b}
 #cards .accepted small,#storyMessage{color:var(--lime)}#storyMessage{overflow-wrap:anywhere}#story textarea{margin:14px 0}
 #shotLinks:not(:empty),#storyModels,#reveal{margin-top:15px}
 @media(max-width:1080px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style><nav><b><i></i>RenderLink</b><small>WORKSPACE</small><div><button data-page="overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button><button id=storyNav hidden data-page="story"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16M2 12h20"/></svg>Storyboard</button><button data-page="outputs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M10 9l5 3-5 3z"/></svg>Render studio</button><button data-page="models"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>Models</button><button data-page="connect"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6 M8 10l-3 3a4 4 0 0 0 6 6l3-3 M16 14l3-3a4 4 0 0 0-6-6l-3 3"/></svg>Connection</button></div><div class=bottom><button id=quit>Quit RenderLink</button><small>v2.0　/　RC7</small></div></nav>
+#angles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}
+#crop{max-height:132px;max-width:155px;border-radius:7px}#story .row label{flex-basis:220px}
+#story input[type=range]{padding:0}#creativityValue{color:var(--lime)}
+</style><nav><b><i></i>RenderLink</b><small>WORKSPACE</small><div><button data-page="overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button><button id=storyNav hidden data-page="story"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16M2 12h20"/></svg>Storyboard</button><button data-page="outputs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M10 9l5 3-5 3z"/></svg>Render studio</button><button data-page="models"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>Models</button><button data-page="connect"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6 M8 10l-3 3a4 4 0 0 0 6 6l3-3 M16 14l3-3a4 4 0 0 0-6-6l-3 3"/></svg>Connection</button></div><div class=bottom><button id=quit>Quit RenderLink</button><small>v2.0　/　RC8</small></div></nav>
 <main><header><small id=role>LOCAL NETWORK</small><div class=row><small class=pill id=badge>CHECKING</small><a class="primary btn" hidden id=open href="http://127.0.0.1:8188" target=_blank rel=noreferrer>Open ComfyUI ↗</a></div></header>
 <h1 id=title>Connecting…</h1><p id=device></p><p id=note role=status></p>
 <div id=offline hidden><section>Connect your devices and start ComfyUI to use this view. <button id=setup>Open connection</button></section></div>
 <div id=story hidden>
-<div class="row spread"><small>WINDOWS · WAN GENERATION　 /　 MAC · HD EXPORT</small><span id=storyState class=pill>Ready</span></div>
+<div class="row spread"><small>WINDOWS · REALVISXL + WAN 2.2　 /　 MAC · HD EXPORT</small><span id=storyState class=pill>Ready</span></div>
 <section>
 <div class="row spread"><h2>01　Describe the scene</h2><select aria-label="Image orientation" id=aspect><option value=tall>Portrait · 9:16 output</option><option value=wide>Landscape · 16:9 output</option></select></div>
-<textarea id=idea maxlength=600 rows=3 aria-label="Image prompt" placeholder="A white 2002 Lexus IS300 under a neon sign in Tokyo, rain on the hood, low front angle…"></textarea>
-<div class="row spread"><small>Wan 2.1　·　Four variations, one at a time</small><button class=primary id=draft>Generate 4 images</button></div>
+<textarea id=idea maxlength=600 rows=3 aria-label="Image prompt" placeholder="A white 2002 Lexus IS300 on a quiet Tokyo street after rain, soft blue hour light, natural reflections…"></textarea>
+<div class=row>
+<label>Reference photo · optional<input type=file id=reference accept="image/jpeg,image/png,image/webp">The cropped photo stays in ComfyUI/input on your PC after generation.</label>
+<canvas id=crop hidden></canvas><button id=clearPhoto hidden>Remove</button>
+<label>Creativity　<output id=creativityValue>40%</output><input type=range min=0 max=100 value=40 id=creativity>Lower follows the prompt and photo more closely. Higher allows larger changes.</label>
+</div>
+<div id=angles></div>
+<label>Negative prompt · what to avoid<input id=negative maxlength=600 value="illustration, CGI, plastic surfaces, oversaturated colors, distorted proportions, watermark"></label>
+<div class="row spread" style="margin-top:14px"><small id=photoSize>RealVisXL 5 · 768 × 1344 · Four stills</small><button class=primary id=draft>Generate 4 images</button></div>
 </section>
 <div id=storyMessage role=status aria-live=polite></div>
 <button id=storyModels hidden>Review missing models</button>
@@ -219,11 +229,63 @@ $('update').onclick=()=>act('pair',{IP:$('ip').value})
 $('forget').onclick=()=>{if(confirm('Remove pairing and disconnect active streams now? Windows jobs may continue.'))act('forget')}
 
 function node(tag,text){let n=document.createElement(tag);n.textContent=text;return n}
+const views=[
+ ['Front ¾','Front three-quarter view, full subject in frame'],
+ ['Low side','Low camera, straight side profile, full subject'],
+ ['Rear ¾','Rear three-quarter view from behind, full subject'],
+ ['Detail','Close-up photograph of a distinctive detail, shallow depth of field'],
+ ['Eye level','Eye-level photograph, natural perspective'],
+ ['Wide','Wide establishing photograph with the surroundings visible'],
+ ['Overhead','Overhead photograph, camera pointing down'],
+ ['As written','']]
+const angles=Array.from({length:4},(_,i)=>{
+ const label=node('label','Camera 0'+(i+1)),select=document.createElement('select')
+ views.forEach(([title,value])=>select.add(new Option(title,value)))
+ select.selectedIndex=i;label.append(select);$('angles').append(label);return select
+})
+let photo=null,photoLoading=false,exporting=false
+function framePhoto(){
+ const wide=$('aspect').value==='wide',canvas=$('crop')
+ canvas.width=wide?1344:768;canvas.height=wide?768:1344
+ $('photoSize').textContent='RealVisXL 5 · '+canvas.width+' × '+canvas.height+' · Four stills'
+ canvas.hidden=$('clearPhoto').hidden=!photo
+ if(!photo)return
+ const scale=Math.max(canvas.width/photo.width,canvas.height/photo.height)
+ const w=photo.width*scale,h=photo.height*scale
+ const ctx=canvas.getContext('2d',{alpha:false})
+ ctx.imageSmoothingQuality='high'
+ ctx.drawImage(photo,(canvas.width-w)/2,(canvas.height-h)/2,w,h)
+}
+$('aspect').onchange=framePhoto
+$('clearPhoto').onclick=()=>{photo?.close();photo=null;$('reference').value='';framePhoto()}
+$('reference').onchange=async()=>{
+ const file=$('reference').files[0]
+ photo?.close();photo=null;photoLoading=true;lockStory()
+ try{
+  if(!file)return
+  if(file.size>25*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error()
+  photo=await createImageBitmap(file)
+ }catch{$('reference').value='';$('storyMessage').textContent='Choose a readable JPEG, PNG or WebP up to 25 MB.'}
+ finally{photoLoading=false;framePhoto();lockStory()}
+}
+$('creativity').oninput=()=>{$('creativityValue').value=$('creativity').value+'%'}
+async function upscale(Index){
+ exporting=true;lockStory();$('storyMessage').textContent='Mac · Upscaling image '+(Index+1)+'…'
+ try{
+  const res=await fetch('/story',{method:'POST',headers:{'X-Control':sec},body:JSON.stringify({Story:{Action:'upscale',Index}})})
+  if(!res.ok)throw Error(await res.text())
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(await res.blob());link.download='RenderLink-'+board.Cards[Index].File.split('/').pop().slice(0,-4)+'-2x.png'
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+  $('storyMessage').textContent='2× PNG sent to your Mac browser downloads.'
+ }catch(e){$('storyMessage').textContent=e.message}
+ finally{exporting=false;lockStory()}
+}
 let board=null,editing=-1,storyTimer,storyPending=false,cardKey=''
 function lockStory(){
- const working=storyPending||board?.Working
+ const working=photoLoading||exporting||storyPending||board?.Working
  const order=board?.Order||[]
- for(const el of $('story').querySelectorAll('button,textarea,select'))el.disabled=!!working
+ for(const el of $('story').querySelectorAll('button,textarea,select,input'))el.disabled=!!working
  $('draft').disabled=!!working||!$('idea').value.trim()
  $('motion').disabled=!!working||!order.length
  $('animate').disabled=!!working||!order.length||!$('motion').value.trim()
@@ -238,7 +300,12 @@ function storyLink(path,title){
  const a=node('a',title);a.href=storyURL(path);a.target='_blank';a.rel='noreferrer';return a
 }
 function showBoard(data){
- if(!board){$('idea').value=data.Prompt;$('motion').value=data.Motion;$('aspect').value=data.Wide?'wide':'tall'}
+ if(!board){$('idea').value=data.Prompt;$('motion').value=data.Motion;$('aspect').value=data.Wide?'wide':'tall';framePhoto()
+  if(data.Prompt&&data.Angles?.every(v=>views.some(option=>option[1]===v))&&(data.Angles.some(Boolean)||data.Negative||data.Creativity)){
+   angles.forEach((el,i)=>el.value=data.Angles[i]);$('negative').value=data.Negative
+   $('creativity').value=data.Creativity;$('creativity').oninput()
+  }
+ }
  board=data
  $('storyState').textContent=data.Working?'In progress':'Ready'
  $('storyMessage').textContent=data.Status||'Start with a still image prompt. Video generation waits for your approval.'
@@ -261,6 +328,7 @@ function showBoard(data){
     const controls=node('div','');controls.className='row'
     function button(label,fn){const btn=node('button',label);btn.onclick=fn;controls.append(btn)}
     button(rank>=0?'Unapprove':'Approve',()=>{closeEdit();storyAction('approve',{Index:i})})
+    button('Save 2× PNG',()=>upscale(i))
     if(rank<0){
      button('Revise',()=>{editing=i;$('editTitle').textContent='Revise image '+(i+1);$('oldPrompt').textContent=Prompt;$('editShot').hidden=false;$('changeText').focus();lockStory()})
      if(data.Undo[i].File)button('Swap back',()=>{closeEdit();storyAction('undo',{Index:i})})
@@ -291,11 +359,11 @@ for(const id of ['idea','motion','changeText','clipLength'])$(id).oninput=lockSt
 $('draft').onclick=()=>{
  if(board?.Cards.some(c=>c.File)&&!confirm('Replace this board? Earlier output files stay on disk.'))return
  closeEdit();$('motion').value=''
- storyAction('generate',{Text:$('idea').value,Wide:$('aspect').value==='wide'})
+ storyAction('generate',{Photo:photo?$('crop').toDataURL().split(',')[1]:null,Angles:angles.map(el=>el.value),Creativity:Number($('creativity').value),Negative:$('negative').value,Text:$('idea').value,Wide:$('aspect').value==='wide'})
 }
 $('cancelEdit').onclick=closeEdit
 $('applyEdit').onclick=()=>{
- const changes={Index:editing,Text:$('changeText').value,Strength:Number($('strength').value)}
+ const changes={Negative:$('negative').value,Creativity:Number($('creativity').value),Index:editing,Text:$('changeText').value,Strength:Number($('strength').value)}
  closeEdit();storyAction('revise',changes)
 }
 $('animate').onclick=()=>storyAction('video',{Text:$('motion').value,Seconds:Number($('clipLength').value)})
@@ -315,7 +383,7 @@ function reviewModels(values){
     return u.origin+u.pathname.replace('/blob/','/resolve/')
   }))]
   if(!urls.length||urls.length>16||urls.join('').length>6500)throw Error()
-  const known={'wan2.1_t2v_1.3B_fp16.safetensors':'diffusion_models','umt5_xxl_fp8_e4m3fn_scaled.safetensors':'text_encoders','wan_2.1_vae.safetensors':'vae'}
+  const known={'RealVisXL_V5.0_fp16.safetensors':'checkpoints','wan2.1_t2v_1.3B_fp16.safetensors':'diffusion_models','umt5_xxl_fp8_e4m3fn_scaled.safetensors':'text_encoders','wan_2.1_vae.safetensors':'vae'}
   for(const link of urls){
     const path=new URL(link).pathname.split('/'),name=path.at(-1)
     const category=$('category').cloneNode(true)

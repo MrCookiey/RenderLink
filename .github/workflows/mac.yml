@@ -78,5 +78,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v2.0.0-rc.7 >/dev/null 2>&1; then exit 0; fi
-          gh release create v2.0.0-rc.7 RenderLink-Mac.zip RenderLink-Windows.zip --target "$GITHUB_SHA" --prerelease --title "RenderLink RC7 | Storyboard" --notes "Update the Mac app. Compatible with the RC6.1 Windows server. Generate four stills, revise and approve images in sequence, then direct motion with a separate prompt. Windows runs Wan 2.1 and Wan 2.2 I2V. The Mac scales and joins approved shots into one silent HD MP4. See START-HERE.txt. Apple Silicon ad hoc signature only, no notarization. Windows unsigned. Real CUDA performance and model fit depend on hardware."
+          if gh release view v2.0.0-rc.8 >/dev/null 2>&1; then exit 0; fi
+          gh release create v2.0.0-rc.8 RenderLink-Mac.zip RenderLink-Windows.zip --target "$GITHUB_SHA" --prerelease --title "RenderLink RC8 | Photo storyboard" --notes "Update both apps. Storyboard uses RealVisXL 5.0 FP16 (6.94 GB on Windows) with optional photo reference, camera choices, creativity and negative prompt. Save a 2× PNG on your Mac or animate approved originals with Wan 2.2. Reference crops remain in ComfyUI/input on your PC. Read START-HERE.txt. Apple Silicon ad hoc signature only, no notarization. Windows unsigned. CUDA performance and model fit depend on hardware."
