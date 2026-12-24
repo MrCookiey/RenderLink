@@ -1,4 +1,4 @@
-name: Mac package
+name: RenderLink package
 on:
   workflow_dispatch:
   push:
@@ -23,6 +23,9 @@ jobs:
         run: |
           set -eu
           sh build.sh
+          cp START-HERE.txt Go-LICENSE.txt Windows/
+          (cd Windows && zip ../RenderLink-Windows.zip RenderLink.exe START-HERE.txt Go-LICENSE.txt)
+          unzip -t RenderLink-Windows.zip
           app=Mac/RenderLink.app
           plutil -lint "$app/Contents/Info.plist"
           codesign --force --sign - --timestamp=none "$app"
@@ -47,9 +50,9 @@ jobs:
             sleep 1
           done
           exit 1
-      - name: Publish Mac prerelease once
+      - name: Publish prerelease once
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v2.0.0-rc.4-mac.1 >/dev/null 2>&1; then exit 0; fi
-          gh release create v2.0.0-rc.4-mac.1 RenderLink-Mac.zip --target "$GITHUB_SHA" --prerelease --title "RenderLink RC4 Mac packaging fix" --notes "Apple Silicon only. Keep Windows RC4. Replace the old Mac app and keep your pairing file private. The full bundle is ad hoc signed and verified after extraction. No Developer ID or Apple notarization. Leave system protections enabled and stop if macOS reports damage. The dashboard opens in your browser."
+          if gh release view v2.0.0-rc.5 >/dev/null 2>&1; then exit 0; fi
+          gh release create v2.0.0-rc.5 RenderLink-Mac.zip RenderLink-Windows.zip --target "$GITHUB_SHA" --prerelease --title "RenderLink RC5 | Automatic Wan model installation" --notes "Update both apps. In RenderLink > Models, choose Download missing Wan models to install Wan 2.1 1.3B, UMT5 and the VAE directly on Windows. Up to 9.15 GB. Existing files are skipped. Refresh ComfyUI after installation. Windows x64 unsigned. Apple Silicon ad hoc signed without notarization. Leave security protections enabled."

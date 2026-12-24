@@ -38,7 +38,7 @@ canvas{width:100%;height:215px;display:block;margin-top:18px}
 #recent button{padding:12px;width:100%;margin:6px 0;text-align:left;word-break:break-word}#fileName{margin:8px 0}
 #screen{margin:14px 0}.key{font-size:12px;color:var(--muted)}.key span{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 5px 0 10px}
 @media(max-width:1030px){#metrics{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.split{grid-template-columns:1fr}article{padding:13px}}
-</style><nav><b><i></i>RenderLink</b><small>WORKSPACE</small><div><button data-page="overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button><button data-page="outputs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M10 9l5 3-5 3z"/></svg>Render studio</button><button data-page="models"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>Models</button><button data-page="connect"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6 M8 10l-3 3a4 4 0 0 0 6 6l3-3 M16 14l3-3a4 4 0 0 0-6-6l-3 3"/></svg>Connection</button></div><div class=bottom><button id=quit>Quit RenderLink</button><small>v2.0　/　RC4</small></div></nav>
+</style><nav><b><i></i>RenderLink</b><small>WORKSPACE</small><div><button data-page="overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button><button data-page="outputs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M10 9l5 3-5 3z"/></svg>Render studio</button><button data-page="models"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>Models</button><button data-page="connect"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6 M8 10l-3 3a4 4 0 0 0 6 6l3-3 M16 14l3-3a4 4 0 0 0-6-6l-3 3"/></svg>Connection</button></div><div class=bottom><button id=quit>Quit RenderLink</button><small>v2.0　/　RC5</small></div></nav>
 <main><header><small id=role>LOCAL NETWORK</small><div class=row><small class=pill id=badge>CHECKING</small><a class="primary btn" hidden id=open href="http://127.0.0.1:8188" target=_blank rel=noreferrer>Open ComfyUI ↗</a></div></header>
 <h1 id=title>Connecting…</h1><p id=device></p><p id=note role=status></p>
 <div id=offline hidden><section>Connect your devices and start ComfyUI to use this view. <button id=setup>Open connection</button></section></div>
@@ -57,7 +57,10 @@ canvas{width:100%;height:215px;display:block;margin-top:18px}
 <div id=mac hidden><section><h2 id=pairtitle>Pair with Windows</h2><p id=guide>Open the pairing file from your PC to connect securely.</p>
 <div class=row><button class=primary id=import>Import pairing file</button><input hidden type=file id=file accept=".json"></div>
 <details id=change><summary>PC address changed?</summary><input id=ip aria-label="Windows IP address"><button id=update>Save address</button></details></section></div>
-<button id=forget>Forget</button></div><div id=models hidden><section id=library hidden><div class=row><h2>Models</h2><select id=category aria-label="Model folder"><option>checkpoints</option><option>diffusion_models</option><option>text_encoders</option><option>vae</option><option>loras</option></select><button id=scan>Refresh</button></div>
+<button id=forget>Forget</button></div><div id=models hidden><section><h2>Wan 2.1 · Text to video</h2>
+<p>Windows saves each model in its ComfyUI folder. Existing files stay in place. Up to 9.15 GB from Comfy-Org on Hugging Face.</p>
+<p id=wanInfo style="white-space:pre-line;overflow-wrap:anywhere" role=status>Checking Windows…</p>
+<button class=primary id=wanDownload disabled>Download missing Wan models</button></section><section id=library hidden><div class=row><h2>Models</h2><select id=category aria-label="Model folder"><option>checkpoints</option><option>diffusion_models</option><option>text_encoders</option><option>vae</option><option>loras</option></select><button id=scan>Refresh</button></div>
 <p id=inventory></p><details id=modelForm><summary>Download a verified model on Windows</summary>
 <p>Use a public Hugging Face file you trust. Check its license and copy the SHA-256 from the file details. Saved in the selected portable installation.</p>
 <label>Direct file URL<input id=url placeholder="https://huggingface.co/…/resolve/main/model.safetensors"></label>
@@ -146,7 +149,7 @@ async function refresh(){
  let s=JSON.parse(await call('state'));if(id!==serial||closed)return;
  if(!last||(!last.ok&&s.ok&&page==='connect'))page=s.ok?'overview':'connect'
  if(!s.ok||s.ip!==last?.ip){points=[];clearPreview()}
- last=s;layout()
+ last=s;layout();if(!$("models").hidden)wanCheck()
  $('library').hidden=!s.host&&!s.ok;$('modelForm').hidden=!s.host;$('download').disabled=s.busy
  if(s.ok){monitor(id);if(!scanned){scan();scanned=true}}else{scanned=false;$('inventory').textContent='Start ComfyUI to see installed models.'}
  $('win').hidden=!s.host;$('mac').hidden=s.host;
@@ -175,9 +178,27 @@ $('update').onclick=()=>act('pair',{IP:$('ip').value})
 $('forget').onclick=()=>{if(confirm('Remove pairing and disconnect active streams now? Windows jobs may continue.'))act('forget')}
 
 function node(tag,text){let n=document.createElement(tag);n.textContent=text;return n}
+let checkingWan=false
+async function wanCheck(install=false){
+ if(checkingWan)return
+ checkingWan=true
+ const button=$('wanDownload'), info=$('wanInfo')
+ button.disabled=true
+ try{
+ const result=JSON.parse(await call(install?'wan-install':'wan-status'))
+ if(!Array.isArray(result.missing))throw Error('Update Windows RenderLink to RC5.')
+ info.textContent=[result.message,...result.missing].filter(Boolean).join('\n')
+ button.disabled=result.busy||!result.missing.length
+ button.textContent=!result.missing.length?'Installed':result.busy?'Windows busy…':'Download missing Wan models'
+ if(!result.missing.length&&!result.busy&&!button.dataset.done){button.dataset.done='1';scan()}
+ if(result.missing.length)delete button.dataset.done
+ }catch(e){info.textContent=e.message;button.textContent='Unavailable'}
+ finally{checkingWan=false}
+}
+$('wanDownload').onclick=()=>wanCheck(true)
 async function scan(){try{let c=$('category').value, models=JSON.parse(await call('models',{Category:c}));if(c===$('category').value)$('inventory').textContent=models.join('\n')||'No models in this folder.'}catch{$('inventory').textContent='Model list unavailable.'}}
 $('scan').onclick=$('category').onchange=scan
-$('download').onclick=()=>{if(confirm('Download to '+$('category').value+' on this PC?'))act('model',{URL:$('url').value.trim(),Hash:$('hash').value.trim(),Category:$('category').value})}
+$('download').onclick=()=>{if(confirm('Download to Windows? Known Wan files use their correct folders automatically. Other files go to '+$('category').value+'.'))act('model',{URL:$('url').value.trim(),Hash:$('hash').value.trim(),Category:$('category').value})}
 $('interrupt').onclick=()=>{if(confirm('Interrupt the current ComfyUI job, including jobs started by another client?'))act('interrupt')}
 async function monitor(id){
  const read=async route=>{try{return JSON.parse(await call(route))}catch{return null}}

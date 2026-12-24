@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -120,12 +121,31 @@ func TestLink(t *testing.T) {
 		t.Fatal("cross-origin")
 	}
 }
+
+type fixtureTransport struct{ http.RoundTripper }
+
+func (f fixtureTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	if r.URL.Host == "huggingface.co" {
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader("fixture")), ContentLength: 7, Header: make(http.Header)}, nil
+	}
+	return f.RoundTripper.RoundTrip(r)
+}
 func TestDemo(t *testing.T) {
 	if os.Getenv("DEMO") == "" {
 		t.Skip()
 	}
 	dir = t.TempDir()
 	host = true
+	for _, n := range []string{"python_embeded/python.exe", "ComfyUI/main.py"} {
+		p := filepath.Join(dir, n)
+		os.MkdirAll(filepath.Dir(p), 0700)
+		os.WriteFile(p, nil, 0600)
+	}
+	os.WriteFile(path("folder"), []byte(dir), 0600)
+	for i := range wanFiles {
+		wanFiles[i].hash = digest([]byte("fixture"))
+	}
+	http.DefaultTransport = fixtureTransport{http.DefaultTransport}
 	secret = random()
 	ui = "127.0.0.1:18444"
 	cert := setup()

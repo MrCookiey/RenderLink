@@ -39,6 +39,11 @@ func modelPath(raw, hash, cat string) (string, error) {
 	if e != nil || u.Scheme != "https" || u.Host != "huggingface.co" || u.User != nil || !strings.Contains(u.Path, "/resolve/") || !filename.MatchString(filepath.Base(u.Path)) || err != nil || len(b) != 32 || !categories[cat] {
 		return "", errors.New("Use a Hugging Face resolve link to a .safetensors file and its SHA-256 hash.")
 	}
+	for _, f := range wanFiles {
+		if filepath.Base(u.Path) == f.name {
+			cat = f.folder
+		}
+	}
 	if !exists(root()) {
 		return "", errors.New("Choose a portable installation first.")
 	}
@@ -133,4 +138,128 @@ func studio(w http.ResponseWriter, r *http.Request, cat, id string) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	io.Copy(w, io.LimitReader(res.Body, 16<<20))
+}
+
+// Only this fixed catalog can be installed remotely. Hashes are the file
+// SHA-256 values published on Comfy-Org/Wan-2.1, not the Xet identifiers.
+type wanFile struct{ folder, name, hash string }
+
+var wanFiles = []wanFile{
+	{"diffusion_models", "wan2.1_t2v_1.3B_fp16.safetensors", "be531024cd9018cb5b48c40cfbb6a6191645b1c792eb8bf4f8c1c6e10f924dc5"},
+	{"text_encoders", "umt5_xxl_fp8_e4m3fn_scaled.safetensors", "c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68"},
+	{"vae", "wan_2.1_vae.safetensors", "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b"},
+}
+
+func (f wanFile) url() string {
+	return "https://huggingface.co/Comfy-Org/Wan-2.1/resolve/main/split_files/" + f.folder + "/" + f.name
+}
+func missingWan() ([]wanFile, error) {
+	missing := []wanFile{}
+	for _, f := range wanFiles {
+		dst, e := modelPath(f.url(), f.hash, f.folder)
+		if e != nil {
+			return nil, e
+		}
+		st, e := os.Lstat(dst)
+		if os.IsNotExist(e) {
+			missing = append(missing, f)
+			continue
+		}
+		if e != nil || !st.Mode().IsRegular() || st.Size() == 0 {
+			return nil, errors.New("Check the existing file in " + f.folder + ": " + f.name)
+		}
+	}
+	return missing, nil
+}
+
+var wanRunning bool
+var wanResult string
+
+func wanPC(w http.ResponseWriter, start bool) {
+	files, e := missingWan()
+	if e != nil {
+		http.Error(w, e.Error(), 409)
+		return
+	}
+	if start && len(files) > 0 {
+		if !job(func() error {
+			mu.Lock()
+			wanRunning = true
+			wanResult = ""
+			note = "Starting Wan download…"
+			mu.Unlock()
+			for _, f := range files {
+				if err := downloadModel(f.url(), f.hash, f.folder); err != nil {
+					mu.Lock()
+					wanRunning = false
+					wanResult = "Could not install " + f.name + ". Check PC storage and connection, then retry."
+					mu.Unlock()
+					return err
+				}
+			}
+			mu.Lock()
+			wanRunning = false
+			wanResult = "New files verified. Refresh ComfyUI."
+			mu.Unlock()
+			return nil
+		}) {
+			http.Error(w, "Windows is busy. Try again shortly.", 409)
+			return
+		}
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	msg := wanResult
+	if wanRunning {
+		msg = "Installing on Windows…"
+		if strings.HasPrefix(note, "Downloading •") {
+			msg = note
+		}
+	}
+	names := []string{}
+	for _, f := range files {
+		names = append(names, f.folder+"/"+f.name)
+	}
+	if len(names) == 0 && !wanRunning {
+		msg = "All three files are in place. Refresh ComfyUI."
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{"missing": names, "busy": busy || stopping, "message": msg})
+}
+
+const wanRoute = "/_renderlink/wan"
+
+func wanControl(w http.ResponseWriter, r *http.Request, p Pair) {
+	start := r.URL.Path == "/wan-install"
+	if host {
+		wanPC(w, start)
+		return
+	}
+	if !valid(p) {
+		http.Error(w, "Pair with Windows first.", 409)
+		return
+	}
+	method := "GET"
+	if start {
+		method = "POST"
+	}
+	req, e := http.NewRequestWithContext(r.Context(), method, endpoint(p)+wanRoute, nil)
+	if e != nil {
+		http.Error(w, "Check PC address.", 400)
+		return
+	}
+	req.Header.Set("X-RenderLink", p.Token)
+	req.Header.Set("X-RenderLink-Catalog", "wan")
+	res, e := client(p).Do(req)
+	if e != nil {
+		http.Error(w, "Windows unavailable.", 502)
+		return
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 && res.StatusCode != 409 {
+		http.Error(w, "Check pairing and update Windows RenderLink to RC5.", 502)
+		return
+	}
+	w.WriteHeader(res.StatusCode)
+	io.Copy(w, io.LimitReader(res.Body, 4096))
 }

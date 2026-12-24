@@ -208,3 +208,46 @@ func TestResume(t *testing.T) {
 		t.Fatal("stale bytes")
 	}
 }
+
+func TestWanCatalog(t *testing.T) {
+	dashboard(t)
+	host = true
+	defer func() { host = false }()
+	folder := t.TempDir()
+	for _, n := range []string{"python_embeded/python.exe", "ComfyUI/main.py"} {
+		p := filepath.Join(folder, n)
+		os.MkdirAll(filepath.Dir(p), 0700)
+		os.WriteFile(p, nil, 0600)
+	}
+	os.WriteFile(path("folder"), []byte(folder), 0600)
+	for i, f := range wanFiles {
+		list, e := missingWan()
+		if e != nil || len(list) != 3-i {
+			t.Fatal(list, e)
+		}
+		dst, e := modelPath(f.url(), f.hash, "checkpoints")
+		if e != nil || dst != filepath.Join(folder, "ComfyUI", "models", []string{"diffusion_models", "text_encoders", "vae"}[i], f.name) {
+			t.Fatal(dst, e)
+		}
+		os.MkdirAll(filepath.Dir(dst), 0700)
+		os.WriteFile(dst, []byte("existing"), 0600)
+	}
+	if w := action("/wan-install", "{}"); w.Code != 200 || !strings.Contains(w.Body.String(), `"missing":[]`) {
+		t.Fatal(w.Body.String())
+	}
+	for i := 0; i < 3; i++ {
+		r := httptest.NewRequest("POST", "https://pc"+wanRoute, nil)
+		r.RemoteAddr = "192.168.1.55:1234"
+		if i > 0 {
+			r.Header.Set("X-RenderLink", peer.Token)
+		}
+		if i > 1 {
+			r.Header.Set("X-RenderLink-Catalog", "wan")
+		}
+		w := httptest.NewRecorder()
+		servePC(w, r)
+		if w.Code != []int{403, 403, 200}[i] {
+			t.Fatal(i, w.Code)
+		}
+	}
+}

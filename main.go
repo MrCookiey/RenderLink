@@ -117,6 +117,7 @@ func proxy(to string, p Pair) *httputil.ReverseProxy {
 	rp := &httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
 		r.SetURL(u)
 		r.Out.Header.Del("X-RenderLink")
+		r.Out.Header.Del("X-RenderLink-Catalog")
 		if p.Token != "" {
 			r.Out.Header.Set("X-RenderLink", p.Token)
 		}
@@ -145,6 +146,14 @@ func servePC(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Header.Get("Origin") != "" {
 		r.Header.Set("Origin", local)
+	}
+	if r.URL.Path == wanRoute {
+		if r.Header.Get("X-RenderLink-Catalog") != "wan" || (r.Method != "GET" && r.Method != "POST") {
+			http.Error(w, "Use Models in RenderLink", 403)
+			return
+		}
+		wanPC(w, r.Method == "POST")
+		return
 	}
 	if r.URL.Path == "/_renderlink/gpu" {
 		gpu(w)
@@ -210,11 +219,11 @@ func status(p Pair) (string, bool) {
 	return "ComfyUI responded without a CUDA device", false
 }
 func message(s string) { mu.Lock(); note = s; mu.Unlock() }
-func job(fn func() error) {
+func job(fn func() error) bool {
 	mu.Lock()
 	defer mu.Unlock()
 	if busy || stopping {
-		return
+		return false
 	}
 	busy = true
 	go func() {
@@ -226,6 +235,7 @@ func job(fn func() error) {
 		}
 		busy = false
 	}()
+	return true
 }
 func control(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
@@ -258,6 +268,8 @@ func control(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/queue", "/system_stats", "/history", "/models", "/gpu", "/remove", "/interrupt":
 		studio(w, r, a.Category, a.IP)
+	case "/wan-status", "/wan-install":
+		wanControl(w, r, p)
 	case "/model":
 		if !host {
 			http.Error(w, "Use the PC", 403)

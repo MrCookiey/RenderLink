@@ -1,4 +1,4 @@
-RenderLink 2.0 RC4   |   Windows 11 x64 + Apple Silicon Mac
+RenderLink 2.0 RC5   |   Windows 11 x64 + Apple Silicon Mac
 ============================================================
 Use both apps on a trusted home network. Each opens a local dashboard in your
 default browser. No Python, SSH, or terminal setup is needed. These builds
@@ -22,7 +22,7 @@ WINDOWS FIRST
    to the Mac, ideally by USB. Treat it like a password.
 
 MAC
-Use the refreshed RenderLink-Mac.zip from v2.0.0-rc.4-mac.1 once available.
+Use RenderLink-Mac.zip and RenderLink-Windows.zip from v2.0.0-rc.5.
 If macOS reports damage, stop. Discard only the affected app. Keep your
 pairing file private and leave security settings unchanged. The Mac package
 workflow verifies the extracted app on Apple Silicon before publishing.
@@ -119,3 +119,15 @@ samples. Render studio lists recent ComfyUI output files with inline playback
 for supported formats. Select Open file for external viewing. Use Models
 for installed weights and Windows downloads. Reels Factory is a separate
 Mac source companion with New reel, Exports and Local setup views.
+
+RC5 WAN MODEL INSTALLER
+Quit both old apps when idle. Replace their binaries and reopen. Keep the
+existing portable installation, models and settings. Use RenderLink > Models
+on Windows or on your paired Mac. Click Download missing Wan models.
+Windows downloads up to 9.15 GB from Comfy-Org/Wan-2.1 on Hugging Face.
+Check model licenses before use. Leave the PC running until complete.
+Wan 1.3B goes to diffusion_models, UMT5 to text_encoders and Wan VAE to vae.
+New files are SHA-256 checked. Existing nonempty files are skipped without
+rechecking their contents. Retry to fetch missing files after interruptions.
+Refresh ComfyUI after installation. Other providers and browser downloads
+are unchanged. Use the manual form on Windows for other models.

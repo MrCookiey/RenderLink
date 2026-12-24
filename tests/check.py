@@ -37,6 +37,12 @@ with simulator() as (initial,restart), sync_playwright() as sp:
  p.wait_for_selector("#open"); assert "cuda:0" in p.inner_text("#device")
  p.wait_for_selector('#metrics strong');assert '4.0 GiB' in p.inner_text('#metrics');assert '1 waiting' in p.inner_text('#counts');p.click('[data-page=models]');p.wait_for_selector('#inventory');assert 'sample.safetensors' in p.inner_text('#inventory');assert not errors,errors
  assert p.request.get("http://127.0.0.1:8189/system_stats").ok
+ p.wait_for_selector('#wanDownload:enabled')
+ assert 'vae/wan_2.1_vae.safetensors' in p.inner_text('#wanInfo')
+ p.click('#wanDownload')
+ p.wait_for_function("document.querySelector('#wanDownload').textContent==='Installed'", timeout=12000)
+ assert p.is_disabled('#wanDownload')
+ print("Paired model download passed")
  # Navigate the same tab to the new session, without a manual refresh.
  for _ in range(3):
   fresh=restart()
