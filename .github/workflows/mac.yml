@@ -1,5 +1,9 @@
 name: Mac package
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mac.yml']
 permissions:
   contents: write
 jobs:
@@ -47,4 +51,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if gh release view v2.0.0-rc.4-mac.1 >/dev/null 2>&1; then exit 0; fi
           gh release create v2.0.0-rc.4-mac.1 RenderLink-Mac.zip --target "$GITHUB_SHA" --prerelease --title "RenderLink RC4 Mac packaging fix" --notes "Apple Silicon only. Keep Windows RC4. Replace the old Mac app and keep your pairing file private. The full bundle is ad hoc signed and verified after extraction. No Developer ID or Apple notarization. Leave system protections enabled and stop if macOS reports damage. The dashboard opens in your browser."
