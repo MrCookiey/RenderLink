@@ -5,6 +5,13 @@ default browser. No Python, SSH, or terminal setup is needed. These builds
 have no verified publisher signature or Apple notarization. If blocked, keep
 your protections on and review or build the supplied source before use.
 
+WINDOWS RC6.1 PATCH
+Quit Windows RenderLink while idle and replace RenderLink.exe in its existing folder.
+Keep the Mac RC6 app, Bridge 2.0.7, models, settings and pairing. Retry Download
+on Windows. The four Wan 2.2 14B image-to-video downloads use the canonical
+Comfy-Org/Wan-2.2 repository and pinned SHA-256 values. Existing nonempty files
+are skipped. Allow about 29 GB for these four files. Refresh ComfyUI afterward.
+
 RC6 MODEL DOWNLOADS
 Quit idle RC5 apps and update both computers. Keep your models and pairing.
 In RenderLink > Models you can still download missing Wan 2.1 files.

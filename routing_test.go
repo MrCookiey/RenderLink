@@ -1,7 +1,10 @@
 package main
 
 import (
+	"encoding/hex"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -20,5 +23,35 @@ func TestRouting(t *testing.T) {
 	servePC(w, r)
 	if w.Code != 403 {
 		t.Fatal(w.Code)
+	}
+}
+
+func TestWan22Routing(t *testing.T) {
+	dashboard(t)
+	host = true
+	defer func() { host = false }()
+	for _, n := range []string{"python_embeded/python.exe", "ComfyUI/main.py"} {
+		p := filepath.Join(dir, n)
+		os.MkdirAll(filepath.Dir(p), 0700)
+		os.WriteFile(p, nil, 0600)
+	}
+	os.WriteFile(path("folder"), []byte(dir), 0600)
+	if len(wan22Files) != 4 {
+		t.Fatal("expected four Wan 2.2 files")
+	}
+	for _, f := range wan22Files {
+		for _, base := range []string{wan22Alias, wan22Base} {
+			suffix := f.folder + "/" + f.name
+			task, err := prepareTask(modelRequest{base + suffix, f.folder})
+			if err != nil || task.URL != wan22Base+suffix || task.dst != filepath.Join(dir, "ComfyUI", "models", f.folder, f.name) {
+				t.Fatal(task, err)
+			}
+			if b, e := hex.DecodeString(task.hash); e != nil || len(b) != 32 {
+				t.Fatal("missing digest", task)
+			}
+			if _, e := prepareTask(modelRequest{base + suffix, "vae"}); e == nil {
+				t.Fatal("wrong folder")
+			}
+		}
 	}
 }

@@ -24,6 +24,18 @@ const transferPath = "/_renderlink/models"
 
 var segment = regexp.MustCompile("^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$")
 
+// SHA-256 from the four Comfy-Org/Wan-2.2 file pages. Older workflow
+// links can redirect to the renamed repo before any digest is reported.
+const wan22Base = "https://huggingface.co/Comfy-Org/Wan-2.2/resolve/main/split_files/"
+const wan22Alias = "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/"
+
+var wan22Files = []wanFile{
+	{"diffusion_models", "wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors", "6122e79d55e0f235698d11d657f3b196c5273c830da00b2b013c5a048d5e6a42"},
+	{"diffusion_models", "wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors", "5471a457b6ac404202a5fbe6c11595a3d5641fc766b00f38763f72303fffc21e"},
+	{"loras", "wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors", "024f21de095bc8fad9809ded3e9e49a2e170dcf27075da8145ba7d60d8aab7f9"},
+	{"loras", "wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors", "d176c808d6fc461999b68e321efcb7501b20b8c3797523ed0df14f7d1deff11e"},
+}
+
 func prepareTask(m modelRequest) (modelTask, error) {
 	var t modelTask
 	u, e := url.Parse(m.URL)
@@ -50,6 +62,17 @@ func prepareTask(m modelRequest) (modelTask, error) {
 				return t, bad
 			}
 			t.hash = f.hash
+		}
+	}
+	for _, f := range wan22Files {
+		suffix := f.folder + "/" + f.name
+		if m.URL == wan22Base+suffix || m.URL == wan22Alias+suffix {
+			if m.Category != f.folder {
+				return t, bad
+			}
+			m.URL = wan22Base + suffix
+			t.hash = f.hash
+			break
 		}
 	}
 	t.modelRequest = m
