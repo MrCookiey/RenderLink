@@ -1,0 +1,50 @@
+name: Mac package
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build and seal the entire Apple Silicon app
+        run: |
+          set -eu
+          sh build.sh
+          app=Mac/RenderLink.app
+          plutil -lint "$app/Contents/Info.plist"
+          codesign --force --sign - --timestamp=none "$app"
+          codesign --verify --strict --verbose=2 "$app"
+          cp START-HERE.txt Go-LICENSE.txt Mac/
+          git archive HEAD integrations/ReelsFactory | tar -xf - -C Mac --strip-components 1
+          ditto -c -k Mac RenderLink-Mac.zip
+      - name: Verify extracted bundle and launch dashboard
+        run: |
+          set -eu
+          ditto -x -k RenderLink-Mac.zip unpacked
+          app=unpacked/RenderLink.app
+          codesign --verify --strict --verbose=2 "$app"
+          test -f unpacked/ReelsFactory/README.txt
+          test "$(uname -m)" = arm64
+          "$app/Contents/MacOS/RenderLink" > "$RUNNER_TEMP/startup.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in {1..30}; do
+            kill -0 "$pid"
+            if curl -fsS http://127.0.0.1:18444/ | grep -i RenderLink >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Publish Mac prerelease once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v2.0.0-rc.4-mac.1 RenderLink-Mac.zip --target "$GITHUB_SHA" --prerelease --title "RenderLink RC4 Mac packaging fix" --notes "Apple Silicon only. Keep Windows RC4. Replace the old Mac app and keep your pairing file private. The full bundle is ad hoc signed and verified after extraction. No Developer ID or Apple notarization. Leave system protections enabled and stop if macOS reports damage. The dashboard opens in your browser."
