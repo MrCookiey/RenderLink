@@ -1,6 +1,8 @@
 if(location.origin==='http://127.0.0.1:18444'){
   chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
     if(!document.getElementById('routeList')||!Array.isArray(msg?.links))return
+    const badge=document.getElementById('badge')
+    if(badge&&!badge.textContent.includes('CUDA ONLINE')){reply('offline');return}
     window.dispatchEvent(new CustomEvent('renderlink-review',{detail:JSON.stringify(msg.links)}))
     reply(true)
   })
@@ -10,6 +12,12 @@ if(location.origin==='http://127.0.0.1:18444'){
     'umt5_xxl_fp8_e4m3fn_scaled.safetensors':'text_encoders',
     'wan_2.1_vae.safetensors':'vae'
   }
+  const wan22=[
+    "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors",
+    "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors",
+    "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors",
+    "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors"
+]
   function direct(value){
     try{
       const u=new URL(value,location.href)
@@ -23,6 +31,7 @@ if(location.origin==='http://127.0.0.1:18444'){
       const link=direct(value)
       if(link)links.set(link.split('/').pop(),link)
     }
+    for(const link of wan22)add(link)
     for(const a of root.querySelectorAll('a[href]'))add(a.href)
     for(const name of names)if(Object.hasOwn(wan,name)&&!links.has(name))add('https://huggingface.co/Comfy-Org/Wan-2.1/resolve/main/split_files/'+wan[name]+'/'+name)
     if(names.some(n=>!links.has(n))){
@@ -32,14 +41,20 @@ if(location.origin==='http://127.0.0.1:18444'){
       const entry=index.flatMap(g=>g.templates||[]).find(t=>t.title===title)
       if(entry&&/^[\w.-]+$/.test(entry.name)){
         const graph=await json('/templates/'+entry.name+'.json')
-        for(const node of graph.nodes||[])for(const model of node.properties?.models||[])add(model.url)
+        function collect(g){
+          for(const node of g.nodes||[])for(const model of node.properties?.models||[])add(model.url)
+          for(const nested of g.definitions?.subgraphs||[])collect(nested)
+        }
+        collect(graph)
       }
     }
     if(!names.length||names.some(n=>!links.has(n)))throw Error('Missing model link')
     return names.map(n=>links.get(n))
   }
   async function review(links){
-    if(!await chrome.runtime.sendMessage({links}))throw Error('dashboard')
+    const result=await chrome.runtime.sendMessage({links}).catch(()=>false)
+    if(result==='offline')throw Error('offline')
+    if(!result)throw Error('dashboard')
   }
   window.addEventListener('click',async event=>{
     if(!event.isTrusted||event.button!==0||event.altKey||event.metaKey||event.ctrlKey||event.shiftKey)return
@@ -69,7 +84,9 @@ if(location.origin==='http://127.0.0.1:18444'){
       await review(links)
       if(all)Array.from(root.querySelectorAll('button')).find(b=>b.innerText.trim()==='Just open')?.click()
     }catch(err){
-      alert('No download started. Keep the paired RC6 dashboard open in this browser. If this template has no supported links, paste its public Hugging Face model URLs into RenderLink → Models.')
+      if(err.message==='offline')alert('Wait for CUDA ONLINE in RenderLink before trying again.')
+      else if(err.message==='dashboard')alert('Refresh the RC6 RenderLink dashboard in this browser, then reload ComfyUI and retry.')
+      else alert('Could not find model URLs in this template. Paste public Hugging Face links into RenderLink → Models → Send models to Windows.')
     }
   },true)
 }

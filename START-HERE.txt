@@ -15,6 +15,10 @@ New downloads require a matching SHA-256. Existing nonempty files are
 skipped. Keep Windows running. Refresh ComfyUI when the transfer finishes.
 
 OPTIONAL BROWSER BRIDGE ON MAC
+For Wan 2.2 14B Image to Video use Bridge 2.0.7 or later. To update RC6,
+replace the three files in the existing extension folder, click Reload on
+the extension card, then refresh the dashboard and ComfyUI. The desktop
+apps can stay on RC6. Check all six model entries before submitting.
 Keep RenderLink-Bridge in a permanent folder. In Chrome visit
 chrome://extensions, turn on Developer mode, click Load unpacked and choose
 the folder containing manifest.json. Reload RenderLink, ComfyUI and Hugging

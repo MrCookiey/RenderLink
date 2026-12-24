@@ -23,6 +23,7 @@ with sync_playwright() as sp, tempfile.TemporaryDirectory() as tmp:
   links=json.loads(dashboard.inner_text('#routeList'))
   assert len(links)==n and expected in links[0],links
   print(sel,'passed')
+  return links
  p=b.new_page()
  p.on('dialog' ,lambda d:(print(d.message),d.dismiss()))
  p.on('pageerror',lambda e:print(e))
@@ -32,6 +33,19 @@ with sync_playwright() as sp, tempfile.TemporaryDirectory() as tmp:
  check(p,'#one',1,'/vae/')
  check(p,'#all',3,'/vae/')
  p.wait_for_function("document.title==='opened'",timeout=3000)
+ files=["https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors","https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors","https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors","https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors"]
+ html=html.replace('Wan 2.1 Text to Video','Wan 2.2 14B Image to Video').replace('wan2.1_t2v_1.3B_fp16.safetensors',files[0].split('/')[-1])
+ html=html.replace('<button id=all>', ''.join(f'<div><span title="{url.split("/")[-1]}">model</span><button aria-label="Download" id=m{i}></button></div>' for i,url in enumerate(files[1:]))+'<button id=all>')
+ p.reload()
+ assert set(files).issubset(check(p,'#all',6,'/vae/'))
+ check(p,'#m1',1,'/loras/')
+ html=html.replace(files[0].split('/')[-1],'nested.safetensors')
+ p.route('**/templates/index.json',lambda r:r.fulfill(json=[{'templates':[{'title':'Wan 2.2 14B Image to Video','name':'nested'}]}]))
+ model={'url':'https://huggingface.co/example/test/resolve/main/vae/nested.safetensors'}
+ nested={'nodes':[{'properties':{'models':[model]}}]}
+ p.route('**/templates/nested.json',lambda r:r.fulfill(json={'nodes':[],'definitions':{'subgraphs':[nested]}}))
+ p.reload()
+ assert model['url'] in check(p,'#all',6,'/vae/')
  html='<a id=hf href="/org/model/resolve/main/loras/demo.safetensors?download=true">Download</a>'
  p.goto('https://huggingface.co/org/model')
  check(p,'#hf',1,'/loras/demo.safetensors')

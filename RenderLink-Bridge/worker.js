@@ -5,10 +5,11 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
     for(const tab of tabs){
       if(!tab.url?.startsWith('http://127.0.0.1:18444/'))continue
       try{
-        if(await chrome.tabs.sendMessage(tab.id,{links:msg.links})){
+        const status=await chrome.tabs.sendMessage(tab.id,{links:msg.links})
+        if(status){
           await chrome.tabs.update(tab.id,{active:true})
           await chrome.windows.update(tab.windowId,{focused:true})
-          return true
+          return status
         }
       }catch{}
     }
