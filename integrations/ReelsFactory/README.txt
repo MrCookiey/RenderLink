@@ -89,3 +89,11 @@ python3 -m coverage run --source=upscale,video_export -m unittest test_upscale t
 python3 -m coverage report -m
 The ONNX fixture checks the adapter and dimensions only. To reproduce
 the bundled model run python3 train_lite.py in a disposable source copy.
+
+RC3 • PREVIEW WORKSPACE
+Use Local setup for tools and New reel for generation or import. Choose
+a filename in Import clips to preview that source. Exports lists completed
+reels and opens them in the preview pane. The newest completed export loads
+after a successful render. For unsupported codecs use Open in default player
+on an export or open the original source in Finder. A preview is not a live
+view of frames being generated. Clear media resets the player and file list.

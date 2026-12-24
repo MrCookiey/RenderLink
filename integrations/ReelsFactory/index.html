@@ -1,19 +1,65 @@
-<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src 'self';style-src 'unsafe-inline'"><title>Reels Factory Local</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#101114;color:#f5f4ee;font:14px system-ui}header,main,.row{display:flex;align-items:center;gap:12px}header{padding:20px 4%;border-bottom:1px solid #33353a}b{font-size:19px;letter-spacing:-.7px}i{background:#c5fa74;color:#101114;font:bold 17px system-ui;padding:7px;border-radius:10px}small,label,p{color:#adb0b9}small{margin-right:auto}main{align-items:start;padding:3% 4%;gap:4%}section{width:60%}aside{width:36%;background:#191b20;padding:22px;border-radius:18px}h1{font-size:32px;letter-spacing:-1.2px;margin:0 0 16px}h3{margin:0 0 12px}button,select,input,textarea{font:inherit;background:#25272e;color:inherit;border:1px solid #373940;border-radius:9px;padding:10px;max-width:100%}button{cursor:pointer;font-weight:500}button:hover{border-color:#c5fa74}textarea{width:100%;background:#191b20;line-height:1.6;padding:16px;resize:vertical}label{display:block;font-size:13px;flex:1}select,input[type=number]{display:block;width:100%;margin-top:7px;color:white}.row{margin:16px 0}#go{background:#c5fa74;color:#131811;flex:1;padding:14px;font-weight:650}button:disabled{opacity:.45}pre{white-space:pre-wrap;overflow:auto;height:130px;font-size:12px;color:#b0b6bc;overflow-wrap:anywhere}hr{border:0;border-top:1px solid #36383e;margin:21px 0}#history button{display:block;width:100%;margin:6px 0;text-align:left}#state{color:#c5fa74}#files{overflow-wrap:anywhere}input{accent-color:#b9ed69}p{line-height:1.5}
-</style>
-<header><i>▶</i><b>Reels Factory</b><small>RENDERLINK &nbsp; / &nbsp; 2.0</small><button id=folder>Open exports ↗</button></header>
-<main><section><h1>New reel</h1>
-<div class=row><button id=aiTab>AI scenes</button><button id=clipTab>Import clips</button></div>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self';style-src 'unsafe-inline';media-src 'self' file:"><title>RenderLink • Reels Factory</title><style>
+:root{color-scheme:dark;--bg:#0c0e11;--panel:#15181d;--edge:#282d34;--muted:#a0a8b6;--lime:#c0fa79;--blue:#92bbff}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:#f5f7fa;font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif} [hidden]{display:none!important}
+nav{position:fixed;inset:0 auto 0 0;width:210px;padding:30px 16px;background:#111419;border-right:1px solid var(--edge);display:flex;flex-direction:column;overflow:auto}
+nav b{font-size:21px;letter-spacing:-1px;padding:0 9px;display:flex;align-items:center;gap:12px}
+i{display:inline-block;width:27px;height:22px;transform:skew(-20deg);background:repeating-linear-gradient(90deg,var(--lime) 0 6px,transparent 6px 10px)}
+small,summary,label{font-size:12px;color:var(--muted)}small{letter-spacing:.45px;font-weight:550}
+nav small{display:block;font:11px monospace;letter-spacing:1.4px;margin:38px 12px 12px}
+nav button{display:flex;gap:13px;align-items:center;width:100%;margin:4px 0;border-color:transparent;background:none;text-align:left;color:#abb4c1}
+nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.6}
+nav .active,button.selected{color:var(--lime);background:#233024;border-color:#34472e}
+.bottom{margin-top:auto;padding-top:30px}.bottom small{margin:18px 12px 0}
+main{margin-left:210px;padding:28px clamp(20px,3.6vw,62px) 40px;max-width:1530px}
+header,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.spread{justify-content:space-between}header{border-bottom:1px solid var(--edge);padding-bottom:20px;margin-bottom:24px}
+h1,h2,h3{margin:0;font-weight:600}h1{font-size:clamp(25px,3vw,36px);letter-spacing:-1.4px;line-height:1.25}h2,h3{font-size:17px;letter-spacing:-.35px}
+p,pre{color:var(--muted);overflow-wrap:anywhere;margin:9px 0 16px}section,article{border:1px solid var(--edge);background:var(--panel);border-radius:16px;padding:21px;margin:16px 0}
+button,input,select,textarea,.btn{font:inherit;max-width:100%;border-radius:9px;border:1px solid #343a44;color:inherit;background:#22272e;padding:10px 14px}
+button,.btn,summary{cursor:pointer}button,.btn{font-size:13px;font-weight:550;text-decoration:none}button:hover,.btn:hover,summary:hover{filter:brightness(1.24);border-color:#657181}button:disabled{opacity:.45;cursor:default}
+button.primary,.btn.primary,#go{background:var(--lime);color:#15200d;border-color:transparent}a{color:var(--lime)}
+input:not([type=checkbox]),textarea,select{background:#101318;font-size:14px;color:#eff3f7}input:not([type=checkbox]),textarea,label select{width:100%;margin:6px 0}input{accent-color:var(--lime)}
+details{margin-top:16px}summary{font-size:14px}label{flex:1}textarea{resize:vertical;line-height:1.55}
+.stage{background:radial-gradient(ellipse at center,#1a232e,#090b0e);border-radius:11px;display:grid;place-items:center;overflow:hidden;min-height:230px;text-align:center;color:var(--muted);padding:8px}
+.stage video,.stage img{width:100%;max-height:52vh;object-fit:contain;display:block}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:20px;background:#242930;padding:6px 11px;font-size:11px;letter-spacing:.7px}
+.on{color:var(--lime);background:#253322}
+@media(max-width:880px){nav{position:static;width:auto;padding:13px 16px;display:block;border-bottom:1px solid var(--edge)}nav>div{display:flex;overflow:auto;gap:5px}nav b{margin:0 0 9px}nav small,nav svg{display:none}nav button{white-space:nowrap;width:auto;flex:none;padding:8px 10px}nav .bottom{position:absolute;top:10px;right:12px;padding:0}main{margin:0;padding:18px}section{padding:16px}header{margin-bottom:18px}}
+
+.workspace{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(265px,1fr);gap:18px;align-items:start}
+.row{margin:14px 0}.row label{min-width:100px}
+#go{flex:1;padding:13px}#state{color:var(--lime);font-size:13px;overflow-wrap:anywhere}
+#editor .row:first-child{margin-top:0}#editor .row:last-child{margin-bottom:0}
+#history button{width:100%;margin:4px 0;text-align:left}
+#preview section{margin-top:0}#preview{margin-top:16px;position:sticky;top:16px}
+.stage{margin:14px 0;min-height:270px;background:radial-gradient(ellipse at center,#1c232d,#0b0d12);box-shadow:inset 0 0 0 1px #303742}
+#empty{max-width:200px;font-size:13px}#empty svg{display:block;margin:0 auto 18px}
+pre{white-space:pre-wrap;overflow:auto;max-height:140px;margin:8px 0 0;font-size:12px}
+#files:empty,#caption:empty{display:none}#files,#caption,#chosen,#aiHint,#remote p{font-size:12px}
+#clipList{display:grid;gap:6px;margin-top:10px}#clipList button{text-align:left;overflow-wrap:anywhere}
+#remote{padding:12px;background:#101318;border-radius:12px}#remote p:last-child{margin-bottom:0}
+h1{font-size:30px}#preview h3{font-size:15px}header{margin-bottom:14px}
+@media(max-width:1000px){.workspace{grid-template-columns:1fr}#preview{position:static;margin-top:0}#editor{margin-bottom:0}}
+</style><nav><b><i></i>RenderLink</b><small>REELS FACTORY</small><div><button data-page="compose"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v16H4z M4 9h16 M9 4v5 M15 4v5 M12 12v5 M9.5 14.5h5"/></svg>New reel</button><button data-page="exports"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3z"/></svg>Exports</button><button data-page="settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h8m4 0h4M4 12h3m4 0h9M4 18h10m4 0h2 M12 4h4v4h-4z M7 10h4v4H7z M14 16h4v4h-4z"/></svg>Local setup</button></div><div class=bottom><button id=folder>Open exports ↗</button><small>v2.0　/　RC3</small></div></nav>
+<main><header><h1 id=heading>New reel</h1><div class=row><small id=ready></small><span class=pill id=state>Idle</span></div></header>
+<div class=workspace><div>
+<section id=editor>
+<div class=row><button class=selected id=aiTab>AI scenes</button><button id=clipTab>Import clips</button></div>
 <div id=scenes><div class=row><label>Render on<select id=engine><option>Mac</option><option>Windows</option><option>Auto</option></select></label><label id=minlabel hidden>Min free VRAM · GiB<input id=minimum type=number min=0 max=128 value=4></label></div>
-<div id=remote hidden><button id=workflow>Select API workflow</button><p id=chosen>Choose a trusted local ComfyUI video workflow with {{prompt}}.</p><p>Auto uses Mac MLX if Windows is busy, offline or below the threshold. Cancel stops local processing. Use RenderLink to stop a submitted PC job.</p></div><p>One shot per line. Each shot generates separately.</p><textarea id=prompt rows=5 placeholder="A golden retriever puppy in a party hat looks up at the camera. Warm candlelight, pastel balloons, slow push in."></textarea>
+<div id=remote hidden><button id=workflow>Select API workflow</button><p id=chosen>Choose a trusted local ComfyUI video workflow with {{prompt}}.</p><p>Auto uses Mac MLX if Windows is busy, offline or below the threshold. Cancel stops local processing. Use RenderLink to stop a submitted PC job.</p></div><p>One shot per line. Each shot generates separately.</p><textarea id=prompt rows=4 placeholder="A golden retriever puppy in a party hat looks up at the camera. Warm candlelight, pastel balloons, slow push in."></textarea>
 <div class=row><button id=image>+ Reference image</button><label>Seconds per shot<select id=seconds><option>1<option>3<option>5</select></label><label>Seed<input id=seed type=number value=42 min=0></label></div>
 <label><input type=checkbox id=audio> Generate audio</label><label><input type=checkbox id=offline checked> Mac MLX cached models only</label></div>
-<div id=imports hidden><p>Choose clips in playback order. Each clip is center-cropped to fit.</p><button id=clips>+ Add videos</button></div>
+<div id=imports hidden><p>Choose clips in playback order. Each clip is center-cropped to fit.</p><button id=clips>+ Add videos</button><div id=clipList></div></div>
 <div class=row><button id=music>+ Replace soundtrack</button><button id=reset>Clear media</button></div><p id=files></p>
 <div class=row><label>Canvas<select id=shape><option>Portrait<option>Wide<option>Square</select></label><label>Output<select id=quality><option>Draft · 512 px long edge<option>HD · 1080 px short edge</select></label></div>
 <div class=row><label>AI upscale · HD export<select id=upscale><option value=Off>Off</option><option value=Lite>Lite 2× · bundled</option><option value=ONNX>ONNX · custom 2× or 4×</option></select></label><button id=onnx hidden>Choose ONNX model</button></div>
 <p id=aiHint hidden>Frame-by-frame processing on your Mac CPU. Use a short SDR clip first.</p>
 <div class=row><button id=go>Generate reel →</button><button id=stop disabled>Cancel</button></div>
-</section><aside><h3>Local setup</h3><p id=ready></p><div class=row><button id=tools>1 · Export tools</button><button id=ai>2 · MLX engine</button></div>
-<p>Requires ARM64 Python 3.12 or uv. For the first AI render, turn off cached-only mode to download the weights.</p><hr><h3 id=state>Idle</h3><pre id=log>Ready for a new project.</pre><hr><h3>Recent exports</h3><div id=history></div></aside></main><script src="ui.js"></script>
+</section>
+<section id=exports hidden><h2>Completed reels</h2><p>Select an export to play it here.</p><div id=history></div></section>
+<section id=settings hidden><h2>Local setup</h2><p>Install the export tools first. Add MLX for on-device scene generation on Apple Silicon.</p><div class=row><button id=tools>1 · Export tools</button><button id=ai>2 · MLX engine</button></div>
+<p>Requires ARM64 Python 3.12 or uv. For the first AI render, turn off cached-only mode to download the weights.</p><p>Use a trusted workflow and keep both RenderLink apps running when rendering on Windows.</p></section></div>
+<aside id=preview><section><div class="row spread"><h3>Preview</h3><small id=kind>NO SELECTION</small></div>
+<div class=stage><div id=empty><svg width=50 height=50 viewBox="0 0 50 50" fill=none stroke="#c0fa79" stroke-width="1.5"><circle cx=25 cy=25 r=23 /><path d="M20 16 L34 25 20 34 Z"/></svg>Import a clip or open a completed reel to preview it here.</div><video hidden id=player controls playsinline preload=metadata></video></div>
+<p id=caption></p><button hidden id=external>Open in default player ↗</button></section>
+<section><h3>Activity</h3><pre id=log>Ready for a new project.</pre></section></aside></div></main><script src="ui.js"></script>

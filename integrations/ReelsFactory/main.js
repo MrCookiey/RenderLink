@@ -1,13 +1,15 @@
 const {app,BrowserWindow,ipcMain,dialog,shell}=require('electron')
 const fs=require('fs'), path=require('path'),os=require('os'),{spawn}=require('child_process')
 const home=os.homedir(), root=home+'/AI/ReelsFactory/local-v01', bin=root+'/env/bin/', movies=home+'/Movies/Reels Factory'
+const {pathToFileURL}=require('url')
+const chosenClips=new Set()
 let win,child,cancel=false
 function stop(){if(child){cancel=true;try{process.kill(-child.pid,'SIGTERM')}catch{}}}
 app.on('before-quit',stop)
 app.on('window-all-closed',()=>app.quit())
 app.whenReady().then(()=>{
  for(const p of [root,movies])fs.mkdirSync(p,{recursive:true})
- win=new BrowserWindow({width:1150,height:840,minWidth:860,minHeight:650,backgroundColor:'#101215',webPreferences:{preload:path.join(__dirname,'preload.js'),sandbox:true}})
+ win=new BrowserWindow({width:1280,height:890,minWidth:860,minHeight:650,backgroundColor:'#101215',webPreferences:{preload:path.join(__dirname,'preload.js'),sandbox:true}})
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
  win.webContents.on('will-navigate',e=>e.preventDefault())
  win.loadFile('index.html')
@@ -17,10 +19,17 @@ ipcMain.handle('studio',async(e,action,j)=>{
  if(action==='stop')return stop()
  if(action==='status')return {tools:fs.existsSync(bin+'ffmpeg'),ai:fs.existsSync(bin+'mlx_video.ltx_2.generate'),history:fs.readdirSync(movies).filter(n=>/^\d{8}-\d{6}$/.test(n)&&fs.existsSync(movies+'/'+n+'/Final.mp4')).sort().reverse()}
  if(action==='folder')return shell.openPath(movies)
+ if(action==='source'){
+  if(chosenClips.has(j))return pathToFileURL(j).href
+  if(typeof j==='string'&&/^\d{8}-\d{6}$/.test(j))return pathToFileURL(path.join(movies,j,'Final.mp4')).href
+  throw Error('Select a clip or a completed export')
+ }
  if(action==='preview'&&/^\d{8}-\d{6}$/.test(j))return shell.openPath(movies+'/'+j+'/Final.mp4')
  if(action==='onnx')return (await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:'Trusted RGB super-resolution model',extensions:['onnx']}]})).filePaths
  if(action==='workflow')return (await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:'Trusted ComfyUI API graph',extensions:['json']}]})).filePaths
- if(['clips','image','music'].includes(action))return (await dialog.showOpenDialog(win,{properties:action==='clips'?['openFile','multiSelections']:['openFile'],filters:[{name:action,extensions:{clips:['mp4','mov','m4v'],image:['png','jpg','jpeg'],music:['wav','mp3','m4a']}[action]}]})).filePaths
+ if(['clips','image','music'].includes(action)){const files=(await dialog.showOpenDialog(win,{properties:action==='clips'?['openFile','multiSelections']:['openFile'],filters:[{name:action,extensions:{clips:['mp4','mov','m4v'],image:['png','jpg','jpeg'],music:['wav','mp3','m4a']}[action]}]})).filePaths
+ if(action==='clips')for(const file of files)chosenClips.add(file)
+ return files}
  if(child)throw Error('A job is running')
  let cmd,args
  if(['tools','ai'].includes(action)){cmd='/bin/bash';args=[path.join(__dirname,'setup.sh'),action]}
