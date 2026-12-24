@@ -48,8 +48,10 @@ def silent_export(ff,clips,filt):
     for c in clips:args+=['-i',c]
     graph=''.join(f'[{i}:v:0]{filt},setpts=PTS-STARTPTS[v{i}];' for i in range(len(clips)))
     graph+=''.join(f'[v{i}]' for i in range(len(clips)))+f'concat=n={len(clips)}:v=1:a=0[out]'
+    # Concat uses a microsecond time base. Give the last MP4 sample a full
+    # frame duration, matching the 30 fps normalization in render.py.
     args+=['-filter_complex',graph,
-           '-map','[out]','-an','-c:v','libx264',
+           '-map','[out]','-an','-r','30','-fps_mode','cfr','-c:v','libx264',
            '-preset','veryfast','-movflags','+faststart','Reel.mp4']
     if sp.run(args).returncode:
         Path('Reel.mp4').unlink(missing_ok=True)

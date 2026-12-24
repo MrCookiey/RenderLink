@@ -43,4 +43,29 @@ class Integration(unittest.TestCase):
                     self.assertAlmostEqual(float(duration),2,delta=.15)
                 finally:
                     link.BASE=prev;os.chdir(original);server.shutdown()
+
+class SilentTiming(unittest.TestCase):
+    def test_packet_duration(self):
+        from fractions import Fraction
+        import video_export
+        original=Path.cwd()
+        with tempfile.TemporaryDirectory() as d:
+            try:
+                os.chdir(d)
+                for rate in (15,16,24,25,30,60):
+                    src=f'input-{rate}.mp4'
+                    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',
+                                    f'testsrc2=size=144x256:rate={rate}:duration=1','-an',src],check=True)
+                    for count in (1,4):
+                        with self.subTest(rate=rate,count=count):
+                            self.assertTrue(video_export.silent_export('ffmpeg',[src]*count,'fps=30,format=yuv420p'))
+                            data=json.loads(subprocess.check_output(['ffprobe','-v','error','-count_frames',
+                                '-show_entries','stream=duration,avg_frame_rate,nb_read_frames',
+                                '-of','json','Reel.mp4']))['streams'][0]
+                            Path('Reel.mp4').unlink()
+                            self.assertEqual(int(data['nb_read_frames']),30*count)
+                            self.assertEqual(Fraction(data['avg_frame_rate']),30)
+                            self.assertEqual(Fraction(data['duration']),count)
+            finally:
+                os.chdir(original)
 if __name__=='__main__':unittest.main()
