@@ -1,0 +1,55 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>RenderLink</title>
+<style>
+*{box-sizing:border-box}body{background:#101516;color:#f5f6f2;font:15px/1.55 system-ui;margin:0}main{max-width:800px;margin:auto;padding:5vh 22px}header,footer,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{justify-content:space-between}b{font-size:20px;letter-spacing:-.8px}i{display:inline-block;vertical-align:middle;width:27px;height:24px;background:repeating-linear-gradient(90deg,#bcfa90 0 6px,transparent 6px 10px);transform:skew(-20deg);margin-right:10px}small,label,summary{font-size:12px;font-weight:600;color:#abc0bc;letter-spacing:.5px}h1{font-size:clamp(32px,6vw,49px);letter-spacing:-2px;line-height:1.1;margin:44px 0 14px}p{color:#b2c1bf;margin:8px 0 18px;overflow-wrap:anywhere}section{padding:24px;background:#1a2223;border:1px solid #303c3e;border-radius:18px;margin:16px 0}h2{margin:0;font-size:19px;letter-spacing:-.5px}button,.btn,input,select{border:1px solid #415052;border-radius:10px;font:inherit;padding:11px 15px;background:#253032;color:white;max-width:100%}button,.btn,summary{cursor:pointer}button,.btn{font-weight:600;font-size:14px;text-decoration:none}button:hover,.btn:hover{filter:brightness(1.15)}.primary{background:#bcfa90;color:#12230e;border:1px solid #bcfa90}button:disabled{opacity:.45}input{width:100%;background:#101516;margin:8px 0 14px}a{color:#bcfa90}#device,#note{font:13px/1.6 ui-monospace,monospace}#note{color:#f1ce92;margin:8px 0}details{margin:18px 0}footer button{background:none;color:#c5cfce;border:none}#badge{border:1px solid #425453;border-radius:50px;padding:6px 14px}#badge.on{color:#bcfa90;border-color:#598448}[hidden]{display:none!important}
+</style>
+<main><header><b><i></i>RenderLink</b><small id=badge>CHECKING</small></header>
+<h1 id=title>Connecting…</h1><small id=role></small><p id=device></p>
+<div id=win hidden>
+<section><h2>01　Start the engine</h2><p>Install ComfyUI Portable for NVIDIA or use your own copy. Keep this PC awake while rendering.</p>
+<div class=row><button id=install class=primary>Install & start</button><button id=start>Start existing copy</button></div>
+<details id=paths><summary>Portable folder & manual setup</summary><input id=folder aria-label="Portable folder"><small>Paste the full folder path, then click Start existing copy. Choose only a trusted installation.</small><p><a href="https://docs.comfy.org/installation/comfyui_portable_windows" target=_blank>Portable download</a>　<a href="https://www.nvidia.com/en-us/drivers/" target=_blank>NVIDIA drivers</a></p></details></section>
+<section><h2>02　Pair your Mac</h2><p>Choose the PC’s home network address. Move the private pairing file to your Mac by USB. Anyone with the file and network access can control ComfyUI.</p><div class=row><select aria-label="Home network" id=ips></select><button id=export>Save pairing file</button></div></section>
+</div>
+<div id=mac hidden><section><h2 id=pairtitle>Pair with Windows</h2><p id=guide>Open the pairing file from your PC to connect securely.</p>
+<div class=row><button class=primary id=import>Import pairing file</button><input hidden type=file id=file accept=".json"><a hidden class="primary btn" href="http://127.0.0.1:8188" id=open target=_blank>Open ComfyUI ↗</a></div>
+<details id=change><summary>PC address changed?</summary><input id=ip aria-label="Windows IP address"><button id=update>Save address</button></details></section></div>
+<p id=note role=status></p>
+<footer><small>LOCAL NETWORK　/　TLS 1.3</small><div><button id=forget>Forget</button><button id=quit>Quit RenderLink</button></div></footer></main>
+<script>
+const $=s=>document.getElementById(s),sec=location.hash.slice(1);
+async function call(action,data={}){
+ const res=await fetch('/'+action,{method:'POST',headers:{'X-Control':sec},body:JSON.stringify(data)})
+ if(!res.ok)throw Error(await res.text());return await res.text()
+}
+let first=true,closed=false,serial=0;
+async function refresh(){
+ let id=++serial;
+ try{
+ let s=JSON.parse(await call('state'));if(id!==serial||closed)return;
+ $('win').hidden=!s.host;$('mac').hidden=s.host;
+ $('role').textContent=s.host?'WINDOWS  /  GPU SERVER':'MAC  /  '+(s.ip||'CLIENT')
+ $('title').textContent=s.ok?'Ready to render':s.busy?'Setting up…':s.host?'Set up your PC':s.paired?'Waiting for your PC':'Connect your Mac'
+ $('device').textContent=s.device.startsWith('Get ')&&!s.device.includes('key changed')?(s.host?'Waiting for ComfyUI on port 8188':'Check that the PC is awake, RenderLink is running and the home network allows the connection.'):s.device;$('note').textContent=s.note;
+ $('badge').textContent=s.ok?'● CUDA ONLINE':'○ STANDBY';$('badge').className=s.ok?'on':''
+ $('start').disabled=$('install').disabled=s.busy||s.ok
+ $('forget').textContent=s.host?'Revoke pairing':'Forget PC'
+ $('open').hidden=!s.ok;$('change').hidden=!s.paired
+ $('import').className=s.paired?'':'primary'
+ $('pairtitle').textContent=s.paired?'Windows connection':'Pair with Windows'
+ $('guide').textContent=s.paired?'Local API  •  http://127.0.0.1:8188  —  Keep both apps running.':'Open the pairing file from your PC to connect securely.'
+ if(first){$('folder').value=s.folder;$('ip').value=s.ip;first=false}
+ let list=s.ips||[];if(list.join()!=Array.from($('ips').options,o=>o.value).join())$('ips').replaceChildren(...list.map(ip=>new Option(ip,ip)))
+ $('export').disabled=!list.length
+ }catch(e){if(!closed)$('note').textContent='Dashboard unavailable. Reopen RenderLink. '+e.message}
+}
+async function act(action,data){try{await call(action,data);first=true;refresh()}catch(e){alert(e.message)}}
+$('install').onclick=()=>{if(confirm('Download and run the official NVIDIA portable build from GitHub? Allow several GB of disk space.'))act('install')}
+$('start').onclick=()=>act('start',{Folder:$('folder').value})
+$('export').onclick=async()=>{try{let b=await call('pair',{IP:$('ips').value}),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:'application/json'}));a.download='RenderLink-pair.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}catch(e){alert(e.message)}}
+$('import').onclick=()=>$('file').click()
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{if(f.size>4096)throw Error();let p=JSON.parse(await f.text());if(!p.Token)throw Error();await act('pair',{Pair:p})}catch{alert('Choose the JSON pairing file from RenderLink.')}e.target.value=''}
+$('update').onclick=()=>act('pair',{IP:$('ip').value})
+$('forget').onclick=()=>{if(confirm('Remove saved pairing? Quit both apps to close active streams.'))act('forget')}
+$('quit').onclick=async()=>{if(confirm('Stop RenderLink and any ComfyUI process it started? Active jobs may be lost.')){await call('quit');closed=true;document.querySelector('main').innerHTML='<h1>RenderLink stopped</h1>You can close this tab.'}}
+refresh();setInterval(()=>{if(!closed)refresh()},6500)
+</script></html>

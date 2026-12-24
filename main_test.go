@@ -1,0 +1,123 @@
+package main
+
+import (
+	"bufio"
+	"crypto/sha1"
+	"crypto/tls"
+	"encoding/base64"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+	"time"
+)
+
+func mock(w http.ResponseWriter, r *http.Request) {
+	if r.Header.Get("X-RenderLink") != "" {
+		http.Error(w, "credential leak", 500)
+		return
+	}
+	switch r.URL.Path {
+	case "/system_stats":
+		io.WriteString(w, `{"devices":[{"name":"cuda:0 NVIDIA mock","vram_total":12884901888}]}`)
+	case "/ws":
+		key := sha1.Sum([]byte(r.Header.Get("Sec-WebSocket-Key") + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"))
+		c, b, _ := w.(http.Hijacker).Hijack()
+		defer c.Close()
+		fmt.Fprintf(b, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: %s\r\n\r\n", base64.StdEncoding.EncodeToString(key[:]))
+		b.Write([]byte{129, 2, 79, 75})
+		b.Flush()
+		time.Sleep(time.Millisecond * 100)
+	default:
+		io.Copy(w, r.Body)
+	}
+}
+func TestLink(t *testing.T) {
+	dir = t.TempDir()
+	host = true
+	cert := setup()
+	p := peer
+	if !valid(Pair{"192.168.2.25", p.Pin, p.Token}) || valid(Pair{"8.8.8.8", p.Pin, p.Token}) {
+		t.Fatal("address")
+	}
+	setup()
+	if peer != p {
+		t.Fatal("pair did not persist")
+	}
+	svc := httptest.NewServer(http.HandlerFunc(mock))
+	defer svc.Close()
+	local = svc.URL
+	server := httptest.NewUnstartedServer(http.HandlerFunc(servePC))
+	defer server.Close()
+	server.TLS = &tls.Config{Certificates: []tls.Certificate{cert}}
+	server.StartTLS()
+	host = false
+	p.IP = "127.0.0.1"
+	c := http.Client{Transport: transport(p)}
+	r, e := c.Get(server.URL)
+	if e != nil || r.StatusCode != 403 {
+		t.Fatal("unauthorized", e)
+	}
+	r.Body.Close()
+	wrong := p
+	wrong.Pin = random()
+	c.Transport = transport(wrong)
+	if _, e = c.Get(server.URL); e == nil {
+		t.Fatal("pin")
+	}
+	mac := httptest.NewServer(proxy(server.URL, p))
+	defer mac.Close()
+	r, e = http.Post(mac.URL+"/prompt", "application/json", strings.NewReader("test"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	b, _ := io.ReadAll(r.Body)
+	r.Body.Close()
+	if string(b) != "test" {
+		t.Fatal(string(b))
+	}
+	conn, e := net.DialTimeout("tcp", mac.Listener.Addr().String(), time.Second)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer conn.Close()
+	conn.SetDeadline(time.Now().Add(3 * time.Second))
+	fmt.Fprintf(conn, "GET /ws HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n")
+	rd := bufio.NewReader(conn)
+	r, e = http.ReadResponse(rd, nil)
+	if e != nil || r.StatusCode != 101 {
+		t.Fatal(e)
+	}
+	data := make([]byte, 4)
+	_, e = io.ReadFull(rd, data)
+	if e != nil || string(data[2:]) != "OK" {
+		t.Fatal(e)
+	}
+	req := httptest.NewRequest("GET", "http://127.0.0.1:8188/", nil)
+	req.Header.Set("Origin", "https://example.com")
+	if allowed(req, gateway) {
+		t.Fatal("cross-origin")
+	}
+}
+func TestDemo(t *testing.T) {
+	if os.Getenv("DEMO") == "" {
+		t.Skip()
+	}
+	dir = t.TempDir()
+	host = true
+	secret = random()
+	ui = "127.0.0.1:18444"
+	cert := setup()
+	ln, e := tls.Listen("tcp4", "127.0.0.1:18443", &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS13})
+	if e != nil {
+		t.Fatal(e)
+	}
+	go http.Serve(ln, http.HandlerFunc(servePC))
+	go http.ListenAndServe("127.0.0.1:8188", http.HandlerFunc(mock))
+	os.WriteFile("demo.url", []byte("http://"+ui+"/#"+secret), 0600)
+	http.ListenAndServe(ui, http.HandlerFunc(control))
+}

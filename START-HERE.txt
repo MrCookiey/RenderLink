@@ -1,0 +1,66 @@
+RenderLink 1.0 beta   |   Windows 11 x64 + Apple Silicon Mac
+============================================================
+Use both apps on a trusted home network. Each opens a local dashboard in your
+default browser. No Python, SSH, or terminal setup is needed. These builds
+have no verified publisher signature or Apple notarization. If blocked, keep
+your protections on and review or build the supplied source before use.
+
+WINDOWS FIRST
+1. Extract the Windows ZIP into a permanent folder and open RenderLink.exe.
+   Allow Windows Firewall access only on your trusted private network. If
+   prompted about Python, ComfyUI itself only needs loopback. Do not forward
+   ports on your router. Keep Windows awake throughout your session.
+2. Install & start downloads ComfyUI Portable for NVIDIA from the official
+   GitHub release, checks its published SHA-256 digest, extracts and starts
+   it. This needs internet, a compatible NVIDIA driver and several GB free.
+   Models require additional space. For an existing trusted portable build,
+   expand Portable folder, paste the path containing python_embeded and
+   ComfyUI, then use Start existing copy. A ComfyUI already running on
+   127.0.0.1 port 8188 is usable as-is. Keep that port dedicated to ComfyUI.
+3. Wait for CUDA ONLINE. Choose the Windows home IPv4 address, not a VPN or
+   virtual adapter. Click Save pairing file. Transfer the JSON privately
+   to the Mac, ideally by USB. Treat it like a password.
+
+MAC
+4. Unzip and move RenderLink.app into Applications. Launch, allow local
+   network access if prompted and click Import pairing file. Select the
+   JSON, then delete transfer copies from both computers and the USB drive.
+5. When CUDA ONLINE shows the expected NVIDIA card, click Open ComfyUI.
+   Choose a local template and install the models it requires on the PC.
+   Run a small image first. Generated files stay on Windows unless you
+   download them in the Mac browser. Use only trusted workflows and nodes.
+   Cloud/API nodes may send data externally and cost money.
+6. A compatible Mac client can use http://127.0.0.1:8188 while connected.
+   Test via http://127.0.0.1:8188/system_stats in the Mac browser.
+   Reels Factory needs its own ComfyUI integration. This bridge does not
+   give other Mac programs a CUDA device or merge the computers' memory.
+
+LATER
+Open both apps. Windows starts the saved portable copy and the Mac reuses
+its pairing. Use Quit RenderLink on both dashboards when done. Closing a
+tab leaves the service running. Reopen the dashboard from browser history.
+Quit stops ComfyUI only if RenderLink launched it. Wait for jobs to finish.
+If the address changes use PC address changed? on Mac or export again.
+
+SECURITY & TROUBLESHOOTING
+The pairing file grants full ComfyUI API access. If lost, revoke pairing
+on Windows and quit immediately to terminate active connections. Restart
+and pair again. The server accepts private IPv4 or loopback clients on TCP
+18443 with a random credential over TLS 1.3. Mac checks the pinned PC key.
+The Mac bridge on loopback 8188 can be used by other local software.
+Keep the dashboard URL private. Its local port is 18444 on each machine.
+Keep both computers off guest Wi-Fi and check private firewall access.
+If port 8188 is occupied on Mac, quit the other service first and relaunch.
+If installation fails, check disk space, install 7-Zip or use manual setup.
+https://docs.comfy.org/installation/comfyui_portable_windows
+https://www.nvidia.com/en-us/drivers/
+Windows log and settings are in %LOCALAPPDATA%\RenderLink. Mac settings
+are in ~/Library/Application Support/RenderLink. To uninstall, quit, remove
+the app and remove its settings only after backing up workflows, models
+and output. Windows managed ComfyUI is inside the settings directory.
+
+TEST SCOPE
+Cross-compiled on Linux. Tested with a mock GPU/API and simulated local
+network, including browser pairing, HTTP and WebSocket forwarding. Native
+launch, Windows installer, real GPU and home firewall remain unverified.
+For source builds use Go 1.26.5 and run sh build.sh in the source folder.

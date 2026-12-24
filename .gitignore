@@ -1,0 +1,10 @@
+/Mac/
+/Windows/
+/renderlink
+*.zip
+*.log
+*.url
+*.json
+key
+session
+.DS_Store

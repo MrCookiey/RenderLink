@@ -1,0 +1,360 @@
+package main
+
+import (
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"crypto/tls"
+	"crypto/x509"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math/big"
+	"net"
+	"net/http"
+	"net/http/httputil"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
+	"time"
+)
+
+//go:embed ui.html
+var page string
+var host = runtime.GOOS == "windows"
+var dir, ui, secret, note string
+var mu sync.Mutex
+var busy, unavailable bool
+var child *exec.Cmd
+var peer Pair
+var local = "http://127.0.0.1:8188"
+var gateway = "127.0.0.1:8188"
+
+type Pair struct{ IP, Pin, Token string }
+
+func path(s string) string   { return filepath.Join(dir, s) }
+func random() string         { b := make([]byte, 32); rand.Read(b); return hex.EncodeToString(b) }
+func digest(b []byte) string { return fmt.Sprintf("%x", sha256.Sum256(b)) }
+func valid(p Pair) bool {
+	ip := net.ParseIP(p.IP)
+	if ip.To4() == nil || !ip.IsPrivate() {
+		return false
+	}
+	for _, s := range []string{p.Pin, p.Token} {
+		if _, e := hex.DecodeString(s); e != nil || len(s) != 64 {
+			return false
+		}
+	}
+	return true
+}
+func ips() []string {
+	var a []string
+	aa, _ := net.InterfaceAddrs()
+	for _, v := range aa {
+		i, _, _ := net.ParseCIDR(v.String())
+		if i.To4() != nil && i.IsPrivate() {
+			a = append(a, i.String())
+		}
+	}
+	return a
+}
+func save(p Pair) error { b, _ := json.Marshal(p); return os.WriteFile(path("pair.json"), b, 0600) }
+func setup() tls.Certificate {
+	b, e := os.ReadFile(path("pair.json"))
+	if e == nil {
+		json.Unmarshal(b, &peer)
+	}
+	if !host {
+		return tls.Certificate{}
+	}
+	seed, e := os.ReadFile(path("key"))
+	if e != nil || len(seed) != 32 {
+		seed = make([]byte, 32)
+		rand.Read(seed)
+		must(os.WriteFile(path("key"), seed, 0600))
+	}
+	k := ed25519.NewKeyFromSeed(seed)
+	t := &x509.Certificate{SerialNumber: big.NewInt(1), NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().AddDate(5, 0, 0), KeyUsage: x509.KeyUsageDigitalSignature}
+	der, e := x509.CreateCertificate(rand.Reader, t, t, k.Public(), k)
+	must(e)
+	peer.Pin = digest(k.Public().(ed25519.PublicKey))
+	if len(peer.Token) != 64 {
+		peer.Token = random()
+	}
+	must(save(peer))
+	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: k}
+}
+func must(e error) {
+	if e != nil {
+		panic(e)
+	}
+}
+func current() Pair { mu.Lock(); defer mu.Unlock(); return peer }
+func transport(p Pair) *http.Transport {
+	return &http.Transport{DisableKeepAlives: true, DialContext: (&net.Dialer{Timeout: 4 * time.Second}).DialContext, TLSHandshakeTimeout: 5 * time.Second, TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13, InsecureSkipVerify: true, // Require the exact public key from the pairing file instead of a public CA.
+		VerifyConnection: func(c tls.ConnectionState) error {
+			if len(c.PeerCertificates) > 0 {
+				if k, ok := c.PeerCertificates[0].PublicKey.(ed25519.PublicKey); ok && digest(k) == p.Pin {
+					return nil
+				}
+			}
+			return errors.New("PC key changed. Check the address or import a fresh pairing file.")
+		}}}
+}
+func endpoint(p Pair) string { return "https://" + p.IP + ":18443" }
+func proxy(to string, p Pair) *httputil.ReverseProxy {
+	u, _ := url.Parse(to)
+	rp := &httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
+		r.SetURL(u)
+		r.Out.Header.Del("X-RenderLink")
+		if p.Token != "" {
+			r.Out.Header.Set("X-RenderLink", p.Token)
+		}
+	}}
+	if p.Token != "" {
+		rp.Transport = transport(p)
+	}
+	return rp
+}
+func allowed(r *http.Request, address string) bool {
+	if r.Host != address && r.Host != strings.Replace(address, "127.0.0.1", "localhost", 1) {
+		return false
+	}
+	origin := r.Header.Get("Origin")
+	return (origin == "" || origin == "http://"+r.Host) && r.Header.Get("Sec-Fetch-Site") != "cross-site"
+}
+func servePC(w http.ResponseWriter, r *http.Request) {
+	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
+	if remote := net.ParseIP(ip); !remote.IsPrivate() && !remote.IsLoopback() {
+		http.Error(w, "Home network only", 403)
+		return
+	}
+	if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-RenderLink")), []byte(current().Token)) != 1 {
+		http.Error(w, "Pair again", 403)
+		return
+	}
+	if r.Header.Get("Origin") != "" {
+		r.Header.Set("Origin", local)
+	}
+	proxy(local, Pair{}).ServeHTTP(w, r)
+}
+func serveMac(w http.ResponseWriter, r *http.Request) {
+	p := current()
+	if !allowed(r, gateway) || !valid(p) {
+		http.Error(w, "Open RenderLink to pair", 403)
+		return
+	}
+	proxy(endpoint(p), p).ServeHTTP(w, r)
+}
+func status(p Pair) (string, bool) {
+	addr := local
+	c := &http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	if !host {
+		if !valid(p) {
+			return "Waiting for a pairing file", false
+		}
+		addr = endpoint(p)
+		c.Transport = transport(p)
+	}
+	req, _ := http.NewRequest("GET", addr+"/system_stats", nil)
+	if !host {
+		req.Header.Set("X-RenderLink", p.Token)
+	}
+	res, e := c.Do(req)
+	if e != nil {
+		return e.Error(), false
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		return res.Status + " • Check the pairing file and ComfyUI", false
+	}
+	var v struct {
+		Devices []struct {
+			Name       string
+			Vram_total int64
+		}
+	}
+	if json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&v) != nil {
+		return "Unexpected service on port 8188", false
+	}
+	for _, d := range v.Devices {
+		if strings.Contains(strings.ToLower(d.Name), "cuda") {
+			return fmt.Sprintf("%s  ·  %.1f GiB", d.Name, float64(d.Vram_total)/(1<<30)), true
+		}
+	}
+	return "ComfyUI responded without a CUDA device", false
+}
+func message(s string) { mu.Lock(); note = s; mu.Unlock() }
+func job(fn func() error) {
+	mu.Lock()
+	defer mu.Unlock()
+	if busy {
+		return
+	}
+	busy = true
+	go func() {
+		e := fn()
+		mu.Lock()
+		defer mu.Unlock()
+		if e != nil {
+			note = e.Error()
+		}
+		busy = false
+	}()
+}
+func control(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Frame-Options", "DENY")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	if !allowed(r, ui) {
+		http.Error(w, "Local access only", 403)
+		return
+	}
+	if r.Method == "GET" && r.URL.Path == "/" {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		io.WriteString(w, page)
+		return
+	}
+	if r.Method != "POST" || r.Header.Get("X-Control") != secret {
+		http.Error(w, "Reopen RenderLink", 403)
+		return
+	}
+	var a struct {
+		Pair       Pair
+		IP, Folder string
+	}
+	json.NewDecoder(io.LimitReader(r.Body, 8192)).Decode(&a)
+	p := current()
+	switch r.URL.Path {
+	case "/state":
+		mu.Lock()
+		n, b := note, busy
+		mu.Unlock()
+		s, ok := "Connection unavailable", false
+		if !unavailable {
+			s, ok = status(p)
+		}
+		json.NewEncoder(w).Encode(map[string]any{"host": host, "ips": ips(), "ip": p.IP, "busy": b, "note": n, "device": s, "ok": ok, "paired": valid(p), "folder": root()})
+	case "/pair":
+		if host {
+			p.IP = a.IP
+			if !valid(p) {
+				http.Error(w, "Select a private IPv4 address", 400)
+				return
+			}
+			json.NewEncoder(w).Encode(p)
+			return
+		}
+		if valid(a.Pair) {
+			p = a.Pair
+		}
+		if a.IP != "" {
+			p.IP = a.IP
+		}
+		if !valid(p) {
+			http.Error(w, "Invalid pairing file or IP", 400)
+			return
+		}
+		if e := save(p); e != nil {
+			http.Error(w, e.Error(), 500)
+			return
+		}
+		mu.Lock()
+		peer = p
+		note = "Connection saved"
+		mu.Unlock()
+	case "/forget":
+		mu.Lock()
+		if host {
+			peer.Token = random()
+			note = "Old pairing files revoked. Restart to close existing streams."
+		} else {
+			peer = Pair{}
+			note = "Pairing removed. Quit to close active streams."
+		}
+		e := save(peer)
+		mu.Unlock()
+		if e != nil {
+			http.Error(w, e.Error(), 500)
+		}
+	case "/start":
+		if host {
+			job(func() error { return start(a.Folder) })
+		}
+	case "/install":
+		if host {
+			job(install)
+		}
+	case "/quit":
+		mu.Lock()
+		if child != nil {
+			child.Process.Kill()
+		}
+		mu.Unlock()
+		go func() { time.Sleep(200 * time.Millisecond); os.Exit(0) }()
+	default:
+		http.NotFound(w, r)
+	}
+}
+func launch(s string) {
+	if host {
+		exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", s).Start()
+	} else {
+		exec.Command("/usr/bin/open", s).Start()
+	}
+}
+func main() {
+	d, e := os.UserConfigDir()
+	if host {
+		d, e = os.UserCacheDir()
+	}
+	must(e)
+	dir = filepath.Join(d, "RenderLink")
+	must(os.MkdirAll(dir, 0700))
+	ui = "127.0.0.1:18444"
+	l, e := net.Listen("tcp4", ui)
+	if e != nil {
+		if b, err := os.ReadFile(path("session")); err == nil && len(b) == 64 {
+			if _, err = hex.DecodeString(string(b)); err == nil {
+				launch("http://" + ui + "/#" + string(b))
+				return
+			}
+		}
+		fmt.Println("Port 18444 busy. Close any previous instance.")
+		return
+	}
+	secret = random()
+	must(os.WriteFile(path("session"), []byte(secret), 0600))
+	cert := setup()
+	addr := gateway
+	handler := serveMac
+	if host {
+		addr = "0.0.0.0:18443"
+		handler = servePC
+	}
+	ln, e := net.Listen("tcp4", addr)
+	if e != nil {
+		unavailable = true
+		message("Port busy: " + addr + ". Quit, close the conflicting app and reopen RenderLink.")
+	} else {
+		if host {
+			ln = tls.NewListener(ln, &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS13})
+		}
+		go (&http.Server{Handler: http.HandlerFunc(handler), ReadHeaderTimeout: 10 * time.Second}).Serve(ln)
+		if host && exists(root()) {
+			job(func() error { return start(root()) })
+		}
+	}
+	address := "http://" + ui + "/#" + secret
+	fmt.Println(address)
+	launch(address)
+	http.Serve(l, http.HandlerFunc(control))
+}
