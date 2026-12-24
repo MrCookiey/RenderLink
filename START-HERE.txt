@@ -22,6 +22,13 @@ WINDOWS FIRST
    to the Mac, ideally by USB. Treat it like a password.
 
 MAC
+Use the refreshed RenderLink-Mac.zip from v2.0.0-rc.4-mac.1 once available.
+If macOS reports damage, stop. Discard only the affected app. Keep your
+pairing file private and leave security settings unchanged. The Mac package
+workflow verifies the extracted app on Apple Silicon before publishing.
+For a local build, extract the source on your Mac, install Go 1.26.5 and
+run sh build.sh in the source folder. Use Mac/RenderLink.app after the
+signature verification passes. Linux cross-builds need macOS packaging.
 4. Unzip and move RenderLink.app into Applications. Launch, allow local
    network access if prompted and click Import pairing file. Select the
    JSON, then delete transfer copies from both computers and the USB drive.
