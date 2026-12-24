@@ -1,4 +1,4 @@
-RenderLink 2.0 RC1   |   Windows 11 x64 + Apple Silicon Mac
+RenderLink 2.0 RC2   |   Windows 11 x64 + Apple Silicon Mac
 ============================================================
 Use both apps on a trusted home network. Each opens a local dashboard in your
 default browser. No Python, SSH, or terminal setup is needed. These builds

@@ -12,13 +12,13 @@ article{background:#1b2726;border-radius:13px;padding:16px}strong{display:block;
 #modelForm{margin-top:15px}#note:empty{display:none}footer{margin-top:20px}
 @media(max-width:520px){section{padding:16px}main{padding:24px 14px}h1{margin-top:26px}#badge{font-size:10px}}
 </style>
-<main><header><b><i></i>RenderLink <small> / 2.0 RC1</small></b><small id=badge>CHECKING</small></header>
+<main><header><b><i></i>RenderLink <small> / 2.0 RC2</small></b><small id=badge>CHECKING</small></header>
 <h1 id=title>Connecting…</h1><small id=role></small><p id=device></p>
 <div id=metrics hidden></div>
 <div id=studio hidden>
 <section><div class=row style="justify-content:space-between"><h2>Render queue</h2><button id=interrupt>Interrupt current</button></div>
 <p id=counts></p><div id=jobs></div>
-<details><summary>Recent outputs</summary><p>Open a file to preview or save it.</p><div id=recent></div></details>
+<details id=historyPanel><summary>Recent outputs</summary><p>Open a file to preview or save it.</p><div id=recent></div></details>
 </section></div>
 <div id=win hidden>
 <section><h2>01　Start the engine</h2><p>Install ComfyUI Portable for NVIDIA or use your own copy. Keep this PC awake while rendering.</p>
@@ -83,7 +83,7 @@ $('interrupt').onclick=()=>{if(confirm('Interrupt the current ComfyUI job, inclu
 async function monitor(id){
  const read=async route=>{try{return JSON.parse(await call(route))}catch{return null}}
  let t=performance.now(),ms
- const [stats,q,g,h]=await Promise.all([read('system_stats').then(v=>{ms=Math.round(performance.now()-t);return v}),read('queue'),read('gpu'),read('history')])
+ const [stats,q,g,h]=await Promise.all([read('system_stats').then(v=>{ms=Math.round(performance.now()-t);return v}),read('queue'),read('gpu'),$('historyPanel').open?read('history'):null])
  if(id!==serial||closed)return
  const d=stats?.devices?.find(x=>x.name?.toLowerCase().includes('cuda'))
  $('metrics').replaceChildren()
@@ -98,6 +98,7 @@ async function monitor(id){
  let row=node('div','Waiting · '+String(job[1]).slice(0,12)),btn=node('button','Remove')
  btn.onclick=()=>{if(confirm('Remove this pending job?'))act('remove',{IP:job[1]})};row.append(btn);$('jobs').append(row)
  }
+ if(!$('historyPanel').open)return
  $('recent').replaceChildren()
  for(const job of Object.values(h||{}).reverse())for(const out of Object.values(job.outputs||{}))for(const f of [...(out.images||[]),...(out.gifs||[]),...(out.videos||[])]){
  if(f.type!=='output'||$('recent').childElementCount>=8)continue
@@ -112,5 +113,7 @@ $('quit').onclick=async()=>{
  try{try{await call('quit')}catch(e){if(!confirm(e.message+' Quit the bridge only and leave ComfyUI running?'))return;await call('quit',{Leave:true})}
  closed=true;document.querySelector('main').innerHTML='<h1>RenderLink stopped</h1>You can close this tab.'}catch(e){alert(e.message)}
 }
-refresh();setInterval(()=>{if(!closed)refresh()},6500)
+$('historyPanel').ontoggle=()=>{if(!closed&&$('historyPanel').open)refresh()}
+document.addEventListener('visibilitychange',()=>{if(!closed&&!document.hidden)refresh()})
+refresh();setInterval(()=>{if(!closed&&!document.hidden)refresh()},6500)
 </script></html>

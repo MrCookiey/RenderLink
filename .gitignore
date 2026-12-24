@@ -12,3 +12,4 @@ session
 !integrations/ReelsFactory/*.json
 __pycache__/
 node_modules/
+.coverage
