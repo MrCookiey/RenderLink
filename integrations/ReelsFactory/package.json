@@ -1,0 +1,1 @@
+{"name":"reels-factory-local","version":"0.1.0","main":"main.js","scripts":{"start":"electron ."},"private":true,"dependencies":{"electron":"41.10.7"}}
