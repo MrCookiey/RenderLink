@@ -1,0 +1,442 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+)
+
+type still struct{ File, Prompt string }
+type board struct {
+	Prompt, Motion, Status, Final string
+	Wide, Working                 bool
+	Cards                         [4]still
+	Undo                          [4]still
+	Order                         []int
+	Shots                         []string
+	Missing                       []string
+}
+type storyRequest struct {
+	Action, Text   string
+	Index, Seconds int
+	Wide           bool
+	Strength       float64
+}
+
+var storyLock sync.Mutex
+var activeBoard board
+var boardKey string
+var storyRunning bool
+
+func saveBoard(b board) {
+	storyLock.Lock()
+	defer storyLock.Unlock()
+	activeBoard = b
+	data, _ := json.Marshal(b)
+	tmp := path(boardKey + ".tmp")
+	if os.WriteFile(tmp, data, 0600) == nil {
+		os.Rename(tmp, path(boardKey))
+	}
+}
+func loadBoard(p Pair) {
+	key := "story-" + digest([]byte(p.Pin)) + ".json"
+	if boardKey == key {
+		return
+	}
+	boardKey = key
+	activeBoard = board{}
+	if data, e := os.ReadFile(path(key)); e == nil {
+		json.Unmarshal(data, &activeBoard)
+	}
+	if activeBoard.Working {
+		activeBoard.Status = "Previous session interrupted. Check Render studio before retrying."
+	}
+	activeBoard.Working = false
+}
+func approved(b board, i int) bool {
+	for _, v := range b.Order {
+		if v == i {
+			return true
+		}
+	}
+	return false
+}
+func storyControl(w http.ResponseWriter, r *http.Request, p Pair, a storyRequest) {
+	if host || !valid(p) || unavailable {
+		http.Error(w, "Open Storyboard on the paired Mac.", 409)
+		return
+	}
+	storyLock.Lock()
+	if storyRunning && boardKey != "story-"+digest([]byte(p.Pin))+".json" {
+		storyLock.Unlock()
+		http.Error(w, "Wait for the previous board.", 409)
+		return
+	}
+	loadBoard(p)
+	b := activeBoard
+	b.Working = storyRunning
+	if a.Action == "" {
+		storyLock.Unlock()
+		json.NewEncoder(w).Encode(b)
+		return
+	}
+	fail := func(s string) { storyLock.Unlock(); http.Error(w, s, 409) }
+	if storyRunning {
+		fail("A storyboard job is running.")
+		return
+	}
+	i := a.Index
+	if i < 0 || i >= 4 {
+		fail("Choose an image.")
+		return
+	}
+	a.Text = strings.TrimSpace(a.Text)
+	if len(a.Text) > 2400 {
+		fail("Shorten your prompt.")
+		return
+	}
+	switch a.Action {
+	case "approve":
+		if b.Cards[i].File == "" {
+			fail("Wait for the image.")
+			return
+		}
+		if approved(b, i) {
+			var order []int
+			for _, v := range b.Order {
+				if v != i {
+					order = append(order, v)
+				}
+			}
+			b.Order = order
+		} else {
+			b.Order = append(append([]int{}, b.Order...), i)
+		}
+	case "undo", "revise":
+		if approved(b, i) {
+			fail("Unapprove this image before changing it.")
+			return
+		}
+		if a.Action == "undo" {
+			if b.Undo[i].File == "" {
+				fail("No previous version.")
+				return
+			}
+			b.Cards[i], b.Undo[i] = b.Undo[i], b.Cards[i]
+		} else if b.Cards[i].File == "" || a.Text == "" || a.Strength < 0.2 || a.Strength > 0.9 {
+			fail("Choose an image and describe your changes.")
+			return
+		}
+	case "generate":
+		if a.Text == "" {
+			fail("Describe the images first.")
+			return
+		}
+	case "video":
+		if a.Text == "" || len(b.Order) == 0 || a.Seconds < 1 || a.Seconds > 5 {
+			fail("Approve images, choose 1–5 seconds and describe the motion.")
+			return
+		}
+	case "reveal":
+		storyLock.Unlock()
+		if b.Final != "" && filepath.Base(b.Final) == b.Final {
+			exec.Command("/usr/bin/open", "-R", filepath.Join(movieDir(), b.Final)).Run()
+		}
+		json.NewEncoder(w).Encode(b)
+		return
+	default:
+		fail("Unknown action.")
+		return
+	}
+	storyRunning = true
+	storyLock.Unlock()
+	b.Status = ""
+	b.Missing = nil
+	if a.Action == "approve" || a.Action == "undo" {
+		saveBoard(b)
+		storyLock.Lock()
+		storyRunning = false
+		storyLock.Unlock()
+	} else {
+		b.Working = true
+		b.Status = "Checking Windows models…"
+		saveBoard(b)
+		go func() {
+			result := b
+			if e := runStory(&result, p, a); e != nil {
+				result.Status = e.Error()
+			}
+			result.Working = false
+			saveBoard(result)
+			storyLock.Lock()
+			storyRunning = false
+			storyLock.Unlock()
+		}()
+	}
+	json.NewEncoder(w).Encode(b)
+}
+
+// Requests go only to the pinned Windows PC. Never automatically retry a submission.
+func storyHTTP(ctx context.Context, p Pair, route string, data any) (*http.Response, error) {
+	if current() != p {
+		return nil, errors.New("Pairing changed. Check Render studio before retrying.")
+	}
+	var body io.Reader
+	method := "GET"
+	if data != nil {
+		raw, _ := json.Marshal(data)
+		body = bytes.NewReader(raw)
+		method = "POST"
+	}
+	req, e := http.NewRequestWithContext(ctx, method, endpoint(p)+route, body)
+	if e != nil {
+		return nil, e
+	}
+	req.Header.Set("X-RenderLink", p.Token)
+	req.Header.Set("Content-Type", "application/json")
+	c := client(p)
+	c.Timeout = 120 * time.Second
+	res, e := c.Do(req)
+	if e != nil {
+		return nil, errors.New("Connection lost. Check the Windows queue before retrying.")
+	}
+	if res.StatusCode != 200 {
+		defer res.Body.Close()
+		var reason struct{ Error struct{ Message string } }
+		json.NewDecoder(io.LimitReader(res.Body, 8192)).Decode(&reason)
+		return nil, fmt.Errorf("ComfyUI %d. %s Check the queue and installed models.", res.StatusCode, reason.Error.Message)
+	}
+	return res, nil
+}
+func readStory(ctx context.Context, p Pair, route string, data, out any) error {
+	r, e := storyHTTP(ctx, p, route, data)
+	if e != nil {
+		return e
+	}
+	defer r.Body.Close()
+	return json.NewDecoder(io.LimitReader(r.Body, 4<<20)).Decode(out)
+}
+
+type storyOutput struct{ Filename, Subfolder, Type string }
+
+func submitStory(ctx context.Context, p Pair, g graph, ext string) (string, error) {
+	var id struct {
+		ID string `json:"prompt_id"`
+	}
+	if e := readStory(ctx, p, "/prompt", inputs{"prompt": g, "client_id": random()}, &id); e != nil {
+		return "", e
+	}
+	if !segment.MatchString(id.ID) {
+		return "", errors.New("Submission unconfirmed. Check Render studio.")
+	}
+
+	// Read only the save node. Other nodes can emit arbitrary metadata.
+	for {
+		var h map[string]struct {
+			Outputs map[string]json.RawMessage
+			Status  struct {
+				State string `json:"status_str"`
+			}
+		}
+		if e := readStory(ctx, p, "/history/"+id.ID, nil, &h); e != nil {
+			return "", e
+		}
+		if item, ok := h[id.ID]; ok {
+			if item.Status.State == "error" {
+				return "", errors.New("Windows failed job " + id.ID + ". See ComfyUI history. Try a shorter shot if memory ran out.")
+			}
+			var files map[string]json.RawMessage
+			json.Unmarshal(item.Outputs["31"], &files)
+			for _, k := range []string{"images", "videos", "gifs"} {
+				var list []storyOutput
+				json.Unmarshal(files[k], &list)
+				for _, f := range list {
+					if f.Type == "output" && strings.ReplaceAll(f.Subfolder, "\\", "/") == "RenderLink/Story" && segment.MatchString(f.Filename) && strings.HasSuffix(f.Filename, ext) {
+						return "RenderLink/Story/" + f.Filename, nil
+					}
+				}
+			}
+			return "", errors.New("No saved " + ext + " in Windows history for " + id.ID)
+		}
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-time.After(1500 * time.Millisecond):
+		}
+	}
+}
+func movieDir() string {
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, "Movies", "RenderLink")
+}
+func copyShot(ctx context.Context, p Pair, file, dst string) error {
+	r, e := storyHTTP(ctx, p, "/view?"+url.Values{"filename": {filepath.Base(file)}, "subfolder": {"RenderLink/Story"}, "type": {"output"}}.Encode(), nil)
+	if e != nil {
+		return e
+	}
+	defer r.Body.Close()
+	f, e := os.Create(dst)
+	if e != nil {
+		return e
+	}
+	n, e := io.Copy(f, io.LimitReader(r.Body, 512<<20))
+	closeErr := f.Close()
+	if e != nil || closeErr != nil || n <= 0 || n >= 512<<20 || r.ContentLength >= 0 && r.ContentLength != n {
+		return errors.New("Incomplete clip. Original saved on Windows.")
+	}
+	return nil
+}
+
+func runStory(b *board, p Pair, a storyRequest) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Hour)
+	defer cancel()
+	models := wanFiles
+	if a.Action == "video" {
+		models = append(append([]wanFile{}, wanFiles[1:]...), wan22Files...)
+	}
+	catalogs := map[string][]string{}
+	for _, m := range models {
+		if _, ok := catalogs[m.folder]; !ok {
+			var names []string
+			if e := readStory(ctx, p, "/models/"+m.folder, nil, &names); e != nil {
+				return e
+			}
+			catalogs[m.folder] = names
+		}
+		found := false
+		for _, name := range catalogs[m.folder] {
+			if name == m.name {
+				found = true
+			}
+		}
+		if !found {
+			link := m.url()
+			if strings.HasPrefix(m.name, "wan2.2_") {
+				link = wan22Base + m.folder + "/" + m.name
+			}
+			b.Missing = append(b.Missing, link)
+		}
+	}
+	if len(b.Missing) > 0 {
+		return errors.New("Missing models on Windows. Review the downloads, then retry.")
+	}
+	switch a.Action {
+	case "generate":
+		draft := board{Prompt: a.Text, Wide: a.Wide, Working: true}
+		for i := 0; i < 4; i++ {
+			b.Status = fmt.Sprintf("Windows · Generating image %d of 4", i+1)
+			saveBoard(*b)
+			file, e := submitStory(ctx, p, storyGraph(a.Text, "", 0, a.Wide, 1), ".png")
+			if e != nil {
+				return e
+			}
+			draft.Cards[i] = still{file, a.Text}
+			*b = draft
+		}
+		b.Status = "Choose your favorites or revise an image."
+	case "revise":
+		i := a.Index
+		old := b.Cards[i]
+		text := promptEdit(old.Prompt, a.Text)
+		b.Status = fmt.Sprintf("Windows · Revising image %d", i+1)
+		saveBoard(*b)
+		file, e := submitStory(ctx, p, storyGraph(text, old.File, 0, b.Wide, a.Strength), ".png")
+		if e != nil {
+			return e
+		}
+		b.Undo[i] = old
+		b.Cards[i] = still{file, text}
+		b.Status = "Review the new version before approving."
+	case "video":
+		return runMovie(ctx, b, p, a)
+	}
+	return nil
+}
+
+func runMovie(ctx context.Context, b *board, p Pair, a storyRequest) error {
+	exe, e := os.Executable()
+	if e != nil {
+		return e
+	}
+	tool := filepath.Join(filepath.Dir(exe), "StoryExport")
+	if _, e = os.Stat(tool); e != nil {
+		return errors.New("Use the packaged RC7 Mac app for MP4 export.")
+	}
+	dest := movieDir()
+	if e = os.MkdirAll(dest, 0700); e != nil {
+		return e
+	}
+	work, e := os.MkdirTemp(dest, ".shots-")
+	if e != nil {
+		return e
+	}
+	defer os.RemoveAll(work)
+	b.Shots = nil
+	b.Final = ""
+	b.Motion = a.Text
+	var clips []string
+	var tasks sync.WaitGroup
+	defer tasks.Wait()
+	errs := make(chan error, 4)
+	for j, i := range b.Order {
+		select {
+		case err := <-errs:
+			return err
+		default:
+		}
+		b.Status = fmt.Sprintf("Windows · Rendering shot %d of %d", j+1, len(b.Order))
+		if j > 0 {
+			b.Status += "   /   Mac · Preparing earlier shots"
+		}
+		saveBoard(*b)
+		file, e := submitStory(ctx, p, storyGraph(a.Text, b.Cards[i].File, a.Seconds, b.Wide, 1), ".mp4")
+		if e != nil {
+			return e
+		}
+		b.Shots = append(b.Shots, file)
+		raw := filepath.Join(work, fmt.Sprintf("raw-%d.mp4", j))
+		hd := filepath.Join(work, fmt.Sprintf("hd-%d.mp4", j))
+		clips = append(clips, hd)
+		tasks.Add(1)
+		go func() {
+			defer tasks.Done()
+			if e := copyShot(ctx, p, file, raw); e != nil {
+				errs <- e
+				return
+			}
+			if e := exec.CommandContext(ctx, tool, "scale", raw, hd).Run(); e != nil {
+				errs <- errors.New("Mac HD conversion failed. Original clips remain in Render studio.")
+			}
+		}()
+	}
+	b.Status = "Mac · Finishing HD video…"
+	saveBoard(*b)
+	tasks.Wait()
+	select {
+	case err := <-errs:
+		return err
+	default:
+	}
+	name := "Story-" + time.Now().Format("20060102-150405") + "-" + random()[:6] + ".mp4"
+	tmp := filepath.Join(work, "complete.mp4")
+	if e := exec.CommandContext(ctx, tool, append([]string{"join", tmp}, clips...)...).Run(); e != nil {
+		return errors.New("Mac export failed. Original clips remain in Render studio.")
+	}
+	if e := os.Rename(tmp, filepath.Join(dest, name)); e != nil {
+		return e
+	}
+	b.Final = name
+	b.Status = "Saved in Movies / RenderLink / " + name
+	return nil
+}

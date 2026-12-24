@@ -38,10 +38,43 @@ canvas{width:100%;height:215px;display:block;margin-top:18px}
 #recent button{padding:12px;width:100%;margin:6px 0;text-align:left;word-break:break-word}#fileName{margin:8px 0}
 #screen{margin:14px 0}.key{font-size:12px;color:var(--muted)}.key span{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 5px 0 10px}
 @media(max-width:1030px){#metrics{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.split{grid-template-columns:1fr}article{padding:13px}}
-</style><nav><b><i></i>RenderLink</b><small>WORKSPACE</small><div><button data-page="overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button><button data-page="outputs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M10 9l5 3-5 3z"/></svg>Render studio</button><button data-page="models"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>Models</button><button data-page="connect"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6 M8 10l-3 3a4 4 0 0 0 6 6l3-3 M16 14l3-3a4 4 0 0 0-6-6l-3 3"/></svg>Connection</button></div><div class=bottom><button id=quit>Quit RenderLink</button><small>v2.0　/　RC6.1</small></div></nav>
+#cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#cards article{padding:11px;margin:0}#cards .row{gap:5px}#cards button{padding:7px 9px}
+#cards img,.emptyShot{width:100%;aspect-ratio:480/832;object-fit:contain;display:grid;place-items:center;margin:10px 0;border-radius:8px;background:#0d1014}
+#cards.wide img,#cards.wide .emptyShot{aspect-ratio:832/480}
+.emptyShot{font-size:36px;color:#3b424e;font-weight:600}#cards .accepted{border-color:var(--lime);background:#1a241b}
+#cards .accepted small,#storyMessage{color:var(--lime)}#storyMessage{overflow-wrap:anywhere}#story textarea{margin:14px 0}
+#shotLinks:not(:empty),#storyModels,#reveal{margin-top:15px}
+@media(max-width:1080px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style><nav><b><i></i>RenderLink</b><small>WORKSPACE</small><div><button data-page="overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button><button id=storyNav hidden data-page="story"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16M2 12h20"/></svg>Storyboard</button><button data-page="outputs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M10 9l5 3-5 3z"/></svg>Render studio</button><button data-page="models"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>Models</button><button data-page="connect"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6 M8 10l-3 3a4 4 0 0 0 6 6l3-3 M16 14l3-3a4 4 0 0 0-6-6l-3 3"/></svg>Connection</button></div><div class=bottom><button id=quit>Quit RenderLink</button><small>v2.0　/　RC7</small></div></nav>
 <main><header><small id=role>LOCAL NETWORK</small><div class=row><small class=pill id=badge>CHECKING</small><a class="primary btn" hidden id=open href="http://127.0.0.1:8188" target=_blank rel=noreferrer>Open ComfyUI ↗</a></div></header>
 <h1 id=title>Connecting…</h1><p id=device></p><p id=note role=status></p>
 <div id=offline hidden><section>Connect your devices and start ComfyUI to use this view. <button id=setup>Open connection</button></section></div>
+<div id=story hidden>
+<div class="row spread"><small>WINDOWS · WAN GENERATION　 /　 MAC · HD EXPORT</small><span id=storyState class=pill>Ready</span></div>
+<section>
+<div class="row spread"><h2>01　Describe the scene</h2><select aria-label="Image orientation" id=aspect><option value=tall>Portrait · 9:16 output</option><option value=wide>Landscape · 16:9 output</option></select></div>
+<textarea id=idea maxlength=600 rows=3 aria-label="Image prompt" placeholder="A white 2002 Lexus IS300 under a neon sign in Tokyo, rain on the hood, low front angle…"></textarea>
+<div class="row spread"><small>Wan 2.1　·　Four variations, one at a time</small><button class=primary id=draft>Generate 4 images</button></div>
+</section>
+<div id=storyMessage role=status aria-live=polite></div>
+<button id=storyModels hidden>Review missing models</button>
+<div class="row spread" style="margin:22px 0 12px"><h2>02　Review & approve</h2><small id=approvedCount></small></div>
+<div id=cards></div>
+<section id=editShot hidden>
+<div class="row spread"><h2 id=editTitle>Revise image</h2><button id=cancelEdit>Cancel</button></div>
+<p id=oldPrompt></p>
+<textarea id=changeText maxlength=600 aria-label="Revision" rows=2 placeholder="Describe the result you want, e.g. red paint, keep the same angle and setting."></textarea>
+<div class=row><select id=strength aria-label="Change strength"><option value="0.35">Subtle</option><option value="0.58" selected>Balanced</option><option value="0.8">Strong</option></select><button id=applyEdit class=primary>Revise this image</button></div>
+</section>
+<section>
+<div class="row spread"><h2>03　Direct the motion</h2><select id=clipLength aria-label="Seconds per shot"><option value=1>1s per shot · Test</option><option value=2 selected>2s per shot</option><option value=3>3s per shot</option><option value=5>5s per shot</option></select></div>
+<p id=shotOrder></p>
+<textarea id=motion maxlength=600 rows=3 aria-label="Video prompt" placeholder="Track the car from the side as it accelerates. Rain runs over the windows. Keep the camera steady."></textarea>
+<div class="row spread"><small>Wan 2.2　·　16 fps　·　Silent HD MP4</small><button id=animate class=primary disabled>Generate video</button></div>
+<div id=shotLinks class=row></div><button id=reveal hidden>Show last MP4 in Finder</button>
+</section>
+</div>
 <div id=overview hidden><div id=metrics hidden></div>
 <section><div class="row spread"><h2>GPU activity</h2><div class=key><span style="background:var(--lime)"></span>GPU load <span style="background:var(--blue)"></span>VRAM used</div></div>
 <canvas id=graph role=img aria-label="GPU utilization and VRAM usage as percentages over the last three minutes"></canvas></section></div>
@@ -91,6 +124,8 @@ function layout(){
   btn.setAttribute('aria-pressed',String(active))
  }
  const online=last?.ok
+ $('storyNav').hidden=!!last?.host
+ $('story').hidden=page!=='story'||!online||last?.host
  $('connect').hidden=page!=='connect'
  $('models').hidden=page!=='models'||(!online&&!last?.host)
  $('overview').hidden=$('metrics').hidden=page!=='overview'||!online
@@ -100,7 +135,7 @@ function layout(){
  if(page!=='outputs')$('screen').querySelector('video')?.pause()
  draw()
 }
-function navigate(next){page=next;layout();refresh()}
+function navigate(next){page=next;layout();if(page==='story'&&last?.ok)storyAction();refresh()}
 for(const btn of document.querySelectorAll('[data-page]'))btn.onclick=()=>navigate(btn.dataset.page)
 $('setup').onclick=()=>navigate('connect')
 function draw(){
@@ -154,12 +189,13 @@ async function refresh(){
  let s=JSON.parse(await call('state'));if(id!==serial||closed)return;
  if(!last||(!last.ok&&s.ok&&page==='connect'))page=s.ok?'overview':'connect'
  if(!s.ok||s.ip!==last?.ip){points=[];clearPreview()}
+ if(page==='story'&&!last?.ok&&s.ok)storyAction()
  last=s;layout();if(!$("models").hidden){wanCheck();if(routeWatch)transfer()}
  $('library').hidden=!s.host&&!s.ok;$('modelForm').hidden=!s.host;$('download').disabled=s.busy
  if(s.ok){monitor(id);if(!scanned){scan();scanned=true}}else{scanned=false;$('inventory').textContent='Start ComfyUI to see installed models.'}
  $('win').hidden=!s.host;$('mac').hidden=s.host;
  $('role').textContent=s.host?'WINDOWS  /  GPU SERVER':'MAC  /  '+(s.ip||'CLIENT')
- $('title').textContent=page==='outputs'?'Render studio':page==='models'?'Model library':page==='connect'&&s.ok?'Connection':s.ok?'Ready to render':s.busy?'Setting up…':s.host?'Set up your PC':s.paired?'Waiting for your PC':'Connect your Mac'
+ $('title').textContent=page==='story'?'Storyboard':page==='outputs'?'Render studio':page==='models'?'Model library':page==='connect'&&s.ok?'Connection':s.ok?'Ready to render':s.busy?'Setting up…':s.host?'Set up your PC':s.paired?'Waiting for your PC':'Connect your Mac'
  $('device').textContent=s.device.startsWith('Get ')&&!s.device.includes('key changed')?(s.host?'Waiting for ComfyUI on port 8188':'Check that the PC is awake, RenderLink is running and the home network allows the connection.'):s.device;$('note').textContent=s.note;
  $('badge').textContent=s.ok?'● CUDA ONLINE':'○ STANDBY';$('badge').className=s.ok?'pill on':'pill'
  $('start').disabled=$('install').disabled=s.busy||s.ok
@@ -183,6 +219,89 @@ $('update').onclick=()=>act('pair',{IP:$('ip').value})
 $('forget').onclick=()=>{if(confirm('Remove pairing and disconnect active streams now? Windows jobs may continue.'))act('forget')}
 
 function node(tag,text){let n=document.createElement(tag);n.textContent=text;return n}
+let board=null,editing=-1,storyTimer,storyPending=false,cardKey=''
+function lockStory(){
+ const working=storyPending||board?.Working
+ const order=board?.Order||[]
+ for(const el of $('story').querySelectorAll('button,textarea,select'))el.disabled=!!working
+ $('draft').disabled=!!working||!$('idea').value.trim()
+ $('motion').disabled=!!working||!order.length
+ $('animate').disabled=!!working||!order.length||!$('motion').value.trim()
+ $('applyEdit').disabled=!!working||!$('changeText').value.trim()
+ $('approvedCount').textContent=order.length+' approved'
+ $('shotOrder').textContent=order.length?'Shot order　'+order.map(n=>'Image '+(n+1)).join(' → ')+'　·　About '+order.length*Number($('clipLength').value)+'s total. Each image starts one shot.':'Approve at least one image. Your selection order sets the shot order.'
+}
+function storyURL(path){
+ return 'http://127.0.0.1:8188/view?'+new URLSearchParams({filename:path.split('/').pop(),type:'output',subfolder:'RenderLink/Story'})
+}
+function storyLink(path,title){
+ const a=node('a',title);a.href=storyURL(path);a.target='_blank';a.rel='noreferrer';return a
+}
+function showBoard(data){
+ if(!board){$('idea').value=data.Prompt;$('motion').value=data.Motion;$('aspect').value=data.Wide?'wide':'tall'}
+ board=data
+ $('storyState').textContent=data.Working?'In progress':'Ready'
+ $('storyMessage').textContent=data.Status||'Start with a still image prompt. Video generation waits for your approval.'
+ $('storyModels').hidden=!data.Missing?.length
+ $('reveal').hidden=!data.Final
+ const key=JSON.stringify([data.Cards,data.Order,data.Undo,data.Wide])
+ if(key!==cardKey){
+  cardKey=key
+  $('cards').replaceChildren()
+  $('cards').classList.toggle('wide',data.Wide)
+  data.Cards.forEach(({File,Prompt},i)=>{
+   const rank=(data.Order||[]).indexOf(i)
+   const card=node('article','')
+   card.className=rank>=0?'accepted':''
+   card.append(node('small',rank<0?'IMAGE 0'+(i+1):'✓ SHOT 0'+(rank+1)+'　/　IMAGE '+(i+1)))
+   if(!File){const blank=node('div','0'+(i+1));blank.className='emptyShot';card.append(blank)}
+   else{
+    const link=storyLink(File,''),img=node('img','')
+    img.src=link.href;img.alt='Image '+(i+1);img.title=Prompt;link.append(img);card.append(link)
+    const controls=node('div','');controls.className='row'
+    function button(label,fn){const btn=node('button',label);btn.onclick=fn;controls.append(btn)}
+    button(rank>=0?'Unapprove':'Approve',()=>{closeEdit();storyAction('approve',{Index:i})})
+    if(rank<0){
+     button('Revise',()=>{editing=i;$('editTitle').textContent='Revise image '+(i+1);$('oldPrompt').textContent=Prompt;$('editShot').hidden=false;$('changeText').focus();lockStory()})
+     if(data.Undo[i].File)button('Swap back',()=>{closeEdit();storyAction('undo',{Index:i})})
+    }
+    card.append(controls)
+   }
+   $('cards').append(card)
+  })
+ }
+ $('shotLinks').replaceChildren(...(data.Shots||[]).map((s,i)=>storyLink(s,'View shot '+(i+1)+' ↗')))
+ lockStory()
+}
+async function storyAction(Action='',options={}){
+ if(storyPending)return
+ clearTimeout(storyTimer)
+ storyPending=true;lockStory()
+ try{
+  const data=JSON.parse(await call('story',{Story:{Action,...options}}))
+  showBoard(data)
+ }catch(e){$('storyMessage').textContent=e.message}
+ finally{
+  storyPending=false;lockStory()
+  if(board?.Working)storyTimer=setTimeout(()=>storyAction(),1800)
+ }
+}
+function closeEdit(){editing=-1;$('editShot').hidden=true;$('changeText').value=''}
+for(const id of ['idea','motion','changeText','clipLength'])$(id).oninput=lockStory
+$('draft').onclick=()=>{
+ if(board?.Cards.some(c=>c.File)&&!confirm('Replace this board? Earlier output files stay on disk.'))return
+ closeEdit();$('motion').value=''
+ storyAction('generate',{Text:$('idea').value,Wide:$('aspect').value==='wide'})
+}
+$('cancelEdit').onclick=closeEdit
+$('applyEdit').onclick=()=>{
+ const changes={Index:editing,Text:$('changeText').value,Strength:Number($('strength').value)}
+ closeEdit();storyAction('revise',changes)
+}
+$('animate').onclick=()=>storyAction('video',{Text:$('motion').value,Seconds:Number($('clipLength').value)})
+$('reveal').onclick=()=>storyAction('reveal')
+$('storyModels').onclick=()=>{navigate('models');$('modelLinks').value=board.Missing.join('\n');reviewModels(board.Missing);$('routeList').scrollIntoView({block:'center'})}
+
 let pendingModels=[],routeSending=false
 function reviewModels(values){
  const list=$('routeList')
@@ -303,6 +422,7 @@ async function monitor(id){
  if(!list.size)$('recent').textContent=h?'No recent files':'History unavailable'
 }
 $('quit').onclick=async()=>{
+ if(board?.Working){alert('Wait for the storyboard job to finish.');return}
  if(!confirm('Quit RenderLink? A managed ComfyUI will stop if idle.'))return
  try{try{await call('quit')}catch(e){if(!confirm(e.message+' Quit the bridge only and leave ComfyUI running?'))return;await call('quit',{Leave:true})}
  closed=true;document.body.innerHTML='<h1>RenderLink stopped</h1>You can close this tab.'}catch(e){alert(e.message)}

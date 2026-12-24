@@ -4,7 +4,7 @@
 <key>CFBundleIdentifier</key><string>local.renderlink.client</string>
 <key>CFBundleExecutable</key><string>RenderLink</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>203</string>
+<key>CFBundleVersion</key><string>207</string>
 <key>CFBundleShortVersionString</key><string>2.0.0</string>
 <key>LSMinimumSystemVersion</key><string>12.0</string>
 <key>NSLocalNetworkUsageDescription</key><string>Connect to your paired Windows PC for ComfyUI rendering.</string>

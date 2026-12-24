@@ -9,7 +9,7 @@ def simulator():
  def launch():
   nonlocal client
   with open('mac.url','w') as f:
-   client=subprocess.Popen(['./macsim'],env=dict(os.environ,XDG_CONFIG_HOME=str(Path('temp').resolve())),stdout=f)
+   client=subprocess.Popen(['./macsim'],env=dict(os.environ,HOME=str(Path("temp").resolve()),XDG_CONFIG_HOME=str(Path('temp').resolve())),stdout=f)
   for _ in range(150):
    url=Path('mac.url').read_text().strip()
    if url:return url
@@ -71,4 +71,39 @@ with simulator() as (initial,restart), sync_playwright() as sp:
  assert Path("Final.mp4").stat().st_size>0 and Path("Cover.jpg").exists()
  assert Path("generated0.mp4").read_bytes()==Path("fixture.mp4").read_bytes()
  print("Bridge-to-export passed")
+ subprocess.run(['ffmpeg','-loglevel','error','-i','fixture.mp4','-frames:v','1','fixture.png'],check=True)
+ Path('StoryExport').write_text("""#!/bin/sh
+set -e
+if [ "$1" = scale ]; then
+ ffmpeg -loglevel error -i "$2" -vf scale=720:1280 -r 16 "$3"
+else
+ ffmpeg -loglevel error -i "$3" -i "$4" -filter_complex '[0:v][1:v]concat=n=2:v=1:a=0' "$2"
+fi
+""")
+ Path('StoryExport').chmod(0o700)
+ p.click('#storyNav')
+ p.fill('#idea','White Lexus')
+ p.click('#draft')
+ p.wait_for_function("document.querySelectorAll('#cards img').length===4",timeout=20000)
+ assert p.is_disabled('#animate')
+ images=p.locator('#cards img')
+ before=images.evaluate_all('imgs=>imgs.map(i=>i.src)')
+ p.locator('#cards article').nth(2).get_by_text('Approve',exact=True).click()
+ p.wait_for_selector('#cards .accepted')
+ p.locator('#cards article').first.get_by_text('Revise',exact=True).click()
+ p.fill('#changeText','Make the car blue')
+ p.click('#applyEdit')
+ p.wait_for_selector('#cards button:text("Swap back")',timeout=8000)
+ after=images.evaluate_all('imgs=>imgs.map(i=>i.src)')
+ assert after[0]!=before[0] and after[1:]==before[1:]
+ p.locator('#cards article').first.get_by_text('Approve',exact=True).click()
+ p.wait_for_function("document.querySelectorAll('#cards .accepted').length===2")
+ assert 'Image 3 → Image 1' in p.inner_text('#shotOrder')
+ p.fill('#motion','Slow tracking shot')
+ p.click('#animate')
+ p.wait_for_selector('#reveal',timeout=30000)
+ assert p.locator('#shotLinks a').count()==2 and not errors,errors
+ out=next(Path('temp/Movies/RenderLink').glob('Story-*.mp4'))
+ assert out.stat().st_size>0
+ print('Storyboard approval, revision, shot order and export passed')
  print(p.locator('body').inner_text());p.on('dialog',lambda d:d.accept());p.click('[data-page=connect]');p.click('#forget');p.wait_for_selector('#change',state='hidden');p.click('#quit')

@@ -268,6 +268,7 @@ func control(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var a struct {
+		Story               storyRequest
 		Items               []modelRequest
 		Pair                *Pair
 		Leave               bool
@@ -282,6 +283,8 @@ func control(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/queue", "/system_stats", "/history", "/models", "/gpu", "/remove", "/interrupt":
 		studio(w, r, a.Category, a.IP)
+	case "/story":
+		storyControl(w, r, p, a.Story)
 	case "/transfer":
 		transferControl(w, r, p, a.Items)
 	case "/wan-status", "/wan-install":
@@ -327,6 +330,13 @@ func control(w http.ResponseWriter, r *http.Request) {
 			job(install)
 		}
 	case "/quit":
+		storyLock.Lock()
+		working := storyRunning
+		storyLock.Unlock()
+		if working {
+			http.Error(w, "Wait for the storyboard job to finish.", 409)
+			return
+		}
 		quit(w, a.Leave)
 	default:
 		http.NotFound(w, r)

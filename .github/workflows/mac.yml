@@ -23,7 +23,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/bridge-test"
           source "$RUNNER_TEMP/bridge-test/bin/activate"
-          python -m pip install playwright==1.56.0
+          python -m pip install playwright==1.56.0 imageio-ffmpeg==0.6.0
           python -m playwright install chromium
           python tests/extension.py
       - name: Build and seal the entire Apple Silicon app
@@ -50,6 +50,21 @@ jobs:
           test -f unpacked/RenderLink-Bridge/manifest.json
           test -f unpacked/ReelsFactory/README.txt
           test "$(uname -m)" = arm64
+          helper="$app/Contents/MacOS/StoryExport"
+          codesign --verify --strict "$helper"
+          ff=$("$RUNNER_TEMP/bridge-test/bin/python" -c 'import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())')
+          "$ff" -loglevel error -f lavfi -i color=red:s=480x832:r=16:d=1 -c:v libx264 red.mp4
+          "$ff" -loglevel error -f lavfi -i color=blue:s=480x832:r=16:d=1 -c:v libx264 blue.mp4
+          "$helper" scale red.mp4 first.mp4
+          "$helper" scale blue.mp4 second.mp4
+          "$helper" join final.mp4 first.mp4 second.mp4
+          "$ff" -loglevel error -i final.mp4 -f rawvideo -pix_fmt rgb24 frames.rgb
+          "$RUNNER_TEMP/bridge-test/bin/python" - <<'PY'
+          from pathlib import Path
+          frames = Path("frames.rgb").read_bytes()
+          assert len(frames) == 32*720*1280*3
+          assert frames[0] > 180 and frames[2] < 60 and frames[-1] > 180 and frames[-3] < 60
+          PY
           "$app/Contents/MacOS/RenderLink" > "$RUNNER_TEMP/startup.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" || true' EXIT
@@ -63,5 +78,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v2.0.0-rc.6 >/dev/null 2>&1; then exit 0; fi
-          gh release create v2.0.0-rc.6 RenderLink-Mac.zip RenderLink-Windows.zip --target "$GITHUB_SHA" --prerelease --title "RenderLink RC6 | Send model downloads to Windows" --notes "Update both apps. In Chrome on Mac load the unpacked RenderLink-Bridge folder from the Mac ZIP and refresh your tabs. Keep the paired RenderLink dashboard open in that browser. Review supported ComfyUI or Hugging Face links in Models, then click Download on Windows. Public .safetensors only. See START-HERE.txt for limitations and setup. Windows unsigned. Apple Silicon ad hoc signed without Apple notarization."
+          if gh release view v2.0.0-rc.7 >/dev/null 2>&1; then exit 0; fi
+          gh release create v2.0.0-rc.7 RenderLink-Mac.zip RenderLink-Windows.zip --target "$GITHUB_SHA" --prerelease --title "RenderLink RC7 | Storyboard" --notes "Update the Mac app. Compatible with the RC6.1 Windows server. Generate four stills, revise and approve images in sequence, then direct motion with a separate prompt. Windows runs Wan 2.1 and Wan 2.2 I2V. The Mac scales and joins approved shots into one silent HD MP4. See START-HERE.txt. Apple Silicon ad hoc signature only, no notarization. Windows unsigned. Real CUDA performance and model fit depend on hardware."

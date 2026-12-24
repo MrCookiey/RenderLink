@@ -5,6 +5,7 @@ import (
 	"crypto/sha1"
 	"crypto/tls"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
@@ -22,9 +23,30 @@ func mock(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "credential leak", 500)
 		return
 	}
+	if strings.HasPrefix(r.URL.Path, "/history/story-") {
+		id := strings.TrimPrefix(r.URL.Path, "/history/")
+		json.NewEncoder(w).Encode(inputs{id: inputs{"outputs": inputs{"31": inputs{"images": []inputs{{"filename": id, "type": "output", "subfolder": "RenderLink/Story"}}}}}})
+		return
+	}
 	switch r.URL.Path {
+	case "/models/vae", "/models/diffusion_models", "/models/text_encoders", "/models/loras":
+		names := []string{}
+		for _, m := range append(append([]wanFile{}, wanFiles...), wan22Files...) {
+			if "/models/"+m.folder == r.URL.Path {
+				names = append(names, m.name)
+			}
+		}
+		json.NewEncoder(w).Encode(names)
 	case "/prompt":
 		data, _ := io.ReadAll(r.Body)
+		if strings.Contains(string(data), "RenderLink/Story/") {
+			ext := ".png"
+			if strings.Contains(string(data), "WanImageToVideo") {
+				ext = ".mp4"
+			}
+			json.NewEncoder(w).Encode(inputs{"prompt_id": "story-" + random()[:10] + ext})
+			return
+		}
 		if strings.Contains(string(data), "fixture scene") {
 			io.WriteString(w, `{"prompt_id":"mock-id"}`)
 		} else {
@@ -33,6 +55,10 @@ func mock(w http.ResponseWriter, r *http.Request) {
 	case "/history/mock-id":
 		io.WriteString(w, `{"mock-id":{"outputs":{"11":{"images":[{"filename":"fixture.mp4","type":"output"}]}}}}`)
 	case "/view":
+		if strings.HasSuffix(r.URL.Query().Get("filename"), ".png") {
+			http.ServeFile(w, r, "fixture.png")
+			return
+		}
 		http.ServeFile(w, r, "fixture.mp4")
 	case "/queue":
 		io.WriteString(w, `{"queue_running":[],"queue_pending":[[1,"example"]]}`)
