@@ -1,25 +1,53 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>RenderLink</title>
-<style>
-*{box-sizing:border-box}body{background:#101516;color:#f5f6f2;font:15px/1.55 system-ui;margin:0}main{max-width:800px;margin:auto;padding:5vh 22px}header,footer,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{justify-content:space-between}b{font-size:20px;letter-spacing:-.8px}i{display:inline-block;vertical-align:middle;width:27px;height:24px;background:repeating-linear-gradient(90deg,#bcfa90 0 6px,transparent 6px 10px);transform:skew(-20deg);margin-right:10px}small,label,summary{font-size:12px;font-weight:600;color:#abc0bc;letter-spacing:.5px}h1{font-size:clamp(32px,6vw,49px);letter-spacing:-2px;line-height:1.1;margin:44px 0 14px}p{color:#b2c1bf;margin:8px 0 18px;overflow-wrap:anywhere}section{padding:24px;background:#1a2223;border:1px solid #303c3e;border-radius:18px;margin:16px 0}h2{margin:0;font-size:19px;letter-spacing:-.5px}button,.btn,input,select{border:1px solid #415052;border-radius:10px;font:inherit;padding:11px 15px;background:#253032;color:white;max-width:100%}button,.btn,summary{cursor:pointer}button,.btn{font-weight:600;font-size:14px;text-decoration:none}button:hover,.btn:hover{filter:brightness(1.15)}.primary{background:#bcfa90;color:#12230e;border:1px solid #bcfa90}button:disabled{opacity:.45}input{width:100%;background:#101516;margin:8px 0 14px}a{color:#bcfa90}#device,#note{font:13px/1.6 ui-monospace,monospace}#note{color:#f1ce92;margin:8px 0}details{margin:18px 0}footer button{background:none;color:#c5cfce;border:none}#badge{border:1px solid #425453;border-radius:50px;padding:6px 14px}#badge.on{color:#bcfa90;border-color:#598448}[hidden]{display:none!important}
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>RenderLink • Studio</title><style>
+:root{color-scheme:dark;--bg:#0c0e11;--panel:#15181d;--edge:#282d34;--muted:#a0a8b6;--lime:#c0fa79;--blue:#92bbff}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:#f5f7fa;font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif} [hidden]{display:none!important}
+nav{position:fixed;inset:0 auto 0 0;width:210px;padding:30px 16px;background:#111419;border-right:1px solid var(--edge);display:flex;flex-direction:column;overflow:auto}
+nav b{font-size:21px;letter-spacing:-1px;padding:0 9px;display:flex;align-items:center;gap:12px}
+i{display:inline-block;width:27px;height:22px;transform:skew(-20deg);background:repeating-linear-gradient(90deg,var(--lime) 0 6px,transparent 6px 10px)}
+small,summary,label{font-size:12px;color:var(--muted)}small{letter-spacing:.45px;font-weight:550}
+nav small{display:block;font:11px monospace;letter-spacing:1.4px;margin:38px 12px 12px}
+nav button{display:flex;gap:13px;align-items:center;width:100%;margin:4px 0;border-color:transparent;background:none;text-align:left;color:#abb4c1}
+nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.6}
+nav .active,button.selected{color:var(--lime);background:#233024;border-color:#34472e}
+.bottom{margin-top:auto;padding-top:30px}.bottom small{margin:18px 12px 0}
+main{margin-left:210px;padding:28px clamp(20px,3.6vw,62px) 40px;max-width:1530px}
+header,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.spread{justify-content:space-between}header{border-bottom:1px solid var(--edge);padding-bottom:20px;margin-bottom:24px}
+h1,h2,h3{margin:0;font-weight:600}h1{font-size:clamp(25px,3vw,36px);letter-spacing:-1.4px;line-height:1.25}h2,h3{font-size:17px;letter-spacing:-.35px}
+p,pre{color:var(--muted);overflow-wrap:anywhere;margin:9px 0 16px}section,article{border:1px solid var(--edge);background:var(--panel);border-radius:16px;padding:21px;margin:16px 0}
+button,input,select,textarea,.btn{font:inherit;max-width:100%;border-radius:9px;border:1px solid #343a44;color:inherit;background:#22272e;padding:10px 14px}
+button,.btn,summary{cursor:pointer}button,.btn{font-size:13px;font-weight:550;text-decoration:none}button:hover,.btn:hover,summary:hover{filter:brightness(1.24);border-color:#657181}button:disabled{opacity:.45;cursor:default}
+button.primary,.btn.primary,#go{background:var(--lime);color:#15200d;border-color:transparent}a{color:var(--lime)}
+input:not([type=checkbox]),textarea,select{background:#101318;font-size:14px;color:#eff3f7}input:not([type=checkbox]),textarea,label select{width:100%;margin:6px 0}input{accent-color:var(--lime)}
+details{margin-top:16px}summary{font-size:14px}label{flex:1}textarea{resize:vertical;line-height:1.55}
+.stage{background:radial-gradient(ellipse at center,#1a232e,#090b0e);border-radius:11px;display:grid;place-items:center;overflow:hidden;min-height:230px;text-align:center;color:var(--muted);padding:8px}
+.stage video,.stage img{width:100%;max-height:52vh;object-fit:contain;display:block}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:20px;background:#242930;padding:6px 11px;font-size:11px;letter-spacing:.7px}
+.on{color:var(--lime);background:#253322}
+@media(max-width:880px){nav{position:static;width:auto;padding:13px 16px;display:block;border-bottom:1px solid var(--edge)}nav>div{display:flex;overflow:auto;gap:5px}nav b{margin:0 0 9px}nav small,nav svg{display:none}nav button{white-space:nowrap;width:auto;flex:none;padding:8px 10px}nav .bottom{position:absolute;top:10px;right:12px;padding:0}main{margin:0;padding:18px}section{padding:16px}header{margin-bottom:18px}}
 
-body{background:radial-gradient(ellipse at top right,#1b312b,transparent 55%),#0d1213;min-height:100vh}
-main{max-width:900px}header{padding-bottom:22px;border-bottom:1px solid #34413f}
-#metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
-article{background:#1b2726;border-radius:13px;padding:16px}strong{display:block;font-size:21px;margin-top:9px;letter-spacing:-.6px}
-#jobs div,#recent a{display:flex;justify-content:space-between;align-items:center;padding:9px 0;overflow-wrap:anywhere;border-top:1px solid #33403d}
-#recent a{gap:12px;justify-content:start}#recent img{width:72px;height:54px;border-radius:7px;object-fit:cover}
-#inventory{max-height:150px;overflow:auto;white-space:pre-line;overflow-wrap:anywhere}
-#modelForm{margin-top:15px}#note:empty{display:none}footer{margin-top:20px}
-@media(max-width:520px){section{padding:16px}main{padding:24px 14px}h1{margin-top:26px}#badge{font-size:10px}}
-</style>
-<main><header><b><i></i>RenderLink <small> / 2.0 RC2</small></b><small id=badge>CHECKING</small></header>
-<h1 id=title>Connecting…</h1><small id=role></small><p id=device></p>
-<div id=metrics hidden></div>
-<div id=studio hidden>
-<section><div class=row style="justify-content:space-between"><h2>Render queue</h2><button id=interrupt>Interrupt current</button></div>
-<p id=counts></p><div id=jobs></div>
-<details id=historyPanel><summary>Recent outputs</summary><p>Open a file to preview or save it.</p><div id=recent></div></details>
-</section></div>
+#metrics{display:grid;gap:12px;grid-template-columns:repeat(5,1fr);margin:20px 0}
+article{margin:0;padding:17px}article small{font-size:10px;letter-spacing:1px}strong{display:block;font-size:clamp(18px,2vw,27px);letter-spacing:-.7px;margin-top:6px}
+article:first-child strong{color:var(--blue)}article:nth-child(2) strong{color:var(--lime)}
+#device,#note,#inventory,#fileName{font:13px/1.6 ui-monospace,monospace}
+#note{color:#ffce8a}#note:empty{display:none}
+#jobs>div,#recent button{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-top:1px solid var(--edge);overflow-wrap:anywhere}
+#jobs button{padding:6px 12px}.running{color:var(--lime)}#inventory{white-space:pre-line}
+canvas{width:100%;height:215px;display:block;margin-top:18px}
+.split{display:grid;grid-template-columns:1.6fr 1fr;gap:15px}.split section{margin:0}
+#recent button{padding:12px;width:100%;margin:6px 0;text-align:left;word-break:break-word}#fileName{margin:8px 0}
+#screen{margin:14px 0}.key{font-size:12px;color:var(--muted)}.key span{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 5px 0 10px}
+@media(max-width:1030px){#metrics{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.split{grid-template-columns:1fr}article{padding:13px}}
+</style><nav><b><i></i>RenderLink</b><small>WORKSPACE</small><div><button data-page="overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button><button data-page="outputs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M10 9l5 3-5 3z"/></svg>Render studio</button><button data-page="models"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>Models</button><button data-page="connect"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6 M8 10l-3 3a4 4 0 0 0 6 6l3-3 M16 14l3-3a4 4 0 0 0-6-6l-3 3"/></svg>Connection</button></div><div class=bottom><button id=quit>Quit RenderLink</button><small>v2.0　/　RC3</small></div></nav>
+<main><header><small id=role>LOCAL NETWORK</small><div class=row><small class=pill id=badge>CHECKING</small><a class="primary btn" hidden id=open href="http://127.0.0.1:8188" target=_blank rel=noreferrer>Open ComfyUI ↗</a></div></header>
+<h1 id=title>Connecting…</h1><p id=device></p><p id=note role=status></p>
+<div id=offline hidden><section>Connect your devices and start ComfyUI to use this view. <button id=setup>Open connection</button></section></div>
+<div id=overview hidden><div id=metrics hidden></div>
+<section><div class="row spread"><h2>GPU activity</h2><div class=key><span style="background:var(--lime)"></span>GPU load <span style="background:var(--blue)"></span>VRAM used</div></div>
+<canvas id=graph role=img aria-label="GPU utilization and VRAM usage as percentages over the last three minutes"></canvas></section></div>
+<div id=outputs hidden class=split><section><div class="row spread"><h2>Preview</h2><a id=external hidden target=_blank rel=noreferrer>Open file ↗</a></div><div id=screen class=stage>Select a completed output</div><p id=fileName></p></section><section><h2>Recent outputs</h2><p>From ComfyUI on Windows</p><div id=recent>Loading…</div></section></div>
+<div id=studio hidden><section><div class="row spread"><h2>Render queue</h2><button id=interrupt>Interrupt current</button></div><p id=counts></p><div id=jobs></div></section></div>
+<div id=connect hidden>
 <div id=win hidden>
 <section><h2>01　Start the engine</h2><p>Install ComfyUI Portable for NVIDIA or use your own copy. Keep this PC awake while rendering.</p>
 <div class=row><button id=install class=primary>Install & start</button><button id=start>Start existing copy</button></div>
@@ -27,15 +55,14 @@ article{background:#1b2726;border-radius:13px;padding:16px}strong{display:block;
 <section><h2>02　Pair your Mac</h2><p>Choose the PC’s home network address. Move the private pairing file to your Mac by USB. Anyone with the file and network access can control ComfyUI.</p><div class=row><select aria-label="Home network" id=ips></select><button id=export>Save pairing file</button></div></section>
 </div>
 <div id=mac hidden><section><h2 id=pairtitle>Pair with Windows</h2><p id=guide>Open the pairing file from your PC to connect securely.</p>
-<div class=row><button class=primary id=import>Import pairing file</button><input hidden type=file id=file accept=".json"><a hidden class="primary btn" href="http://127.0.0.1:8188" id=open target=_blank>Open ComfyUI ↗</a></div>
+<div class=row><button class=primary id=import>Import pairing file</button><input hidden type=file id=file accept=".json"></div>
 <details id=change><summary>PC address changed?</summary><input id=ip aria-label="Windows IP address"><button id=update>Save address</button></details></section></div>
-<section id=library hidden><div class=row><h2>Models</h2><select id=category aria-label="Model folder"><option>checkpoints</option><option>diffusion_models</option><option>text_encoders</option><option>vae</option><option>loras</option></select><button id=scan>Refresh</button></div>
+<button id=forget>Forget</button></div><div id=models hidden><section id=library hidden><div class=row><h2>Models</h2><select id=category aria-label="Model folder"><option>checkpoints</option><option>diffusion_models</option><option>text_encoders</option><option>vae</option><option>loras</option></select><button id=scan>Refresh</button></div>
 <p id=inventory></p><details id=modelForm><summary>Download a verified model on Windows</summary>
 <p>Use a public Hugging Face file you trust. Check its license and copy the SHA-256 from the file details. Saved in the selected portable installation.</p>
 <label>Direct file URL<input id=url placeholder="https://huggingface.co/…/resolve/main/model.safetensors"></label>
 <label>SHA-256<input id=hash maxlength=64></label><button id=download>Download and verify</button></details></section>
-<p id=note role=status></p>
-<footer><small>LOCAL NETWORK　/　TLS 1.3</small><div><button id=forget>Forget</button><button id=quit>Quit RenderLink</button></div></footer></main>
+</div></main>
 <script>
 const $=s=>document.getElementById(s),sec=location.hash.slice(1);
 async function call(action,data={}){
@@ -43,18 +70,85 @@ async function call(action,data={}){
  if(!res.ok)throw Error(await res.text());return await res.text()
 }
 let scanned=false,first=true,closed=false,serial=0;
+let page='connect',last,points=[],selected=''
+function layout(){
+ for(const btn of document.querySelectorAll('[data-page]')){
+  const active=page===btn.dataset.page
+  btn.classList.toggle('active',active)
+  btn.setAttribute('aria-pressed',String(active))
+ }
+ const online=last?.ok
+ $('connect').hidden=page!=='connect'
+ $('models').hidden=page!=='models'||(!online&&!last?.host)
+ $('overview').hidden=$('metrics').hidden=page!=='overview'||!online
+ $('outputs').hidden=page!=='outputs'||!online
+ $('studio').hidden=!online||!['overview','outputs'].includes(page)
+ $('offline').hidden=online||page==='connect'||(page==='models'&&last?.host)
+ if(page!=='outputs')$('screen').querySelector('video')?.pause()
+ draw()
+}
+function navigate(next){page=next;layout();refresh()}
+for(const btn of document.querySelectorAll('[data-page]'))btn.onclick=()=>navigate(btn.dataset.page)
+$('setup').onclick=()=>navigate('connect')
+function draw(){
+ const canvas=$('graph'),w=canvas.clientWidth,h=canvas.clientHeight
+ if(!w||!h)return
+ const ratio=window.devicePixelRatio||1
+ canvas.width=w*ratio;canvas.height=h*ratio
+ const c=canvas.getContext('2d');c.scale(ratio,ratio)
+ const now=Date.now(),base=h-25,left=40,right=w-9
+ c.font='11px system-ui';c.fillStyle='#9da8b6'
+ for(let n=0;n<=4;n++){
+  const y=base-(base-10)*n/4
+  c.fillText(n*25+'%',0,y+4);c.strokeStyle='#2b3038';c.beginPath();c.moveTo(left,y);c.lineTo(right,y);c.stroke()
+ }
+ for(let i=0;i<=3;i++)c.fillText(i?'-'+i+'m':'Now',right-(right-left)*i/3-(i===3?0:19),h-4)
+ let data=false
+ for(const [j,color] of [[1,'#c0fa79'],[2,'#92bbff']]){
+  let prev
+  for(const p of points){
+   const x=right-(now-p[0])/180000*(right-left),y=base-(base-10)*Math.min(100,Math.max(0,p[j]))/100
+   if(!Number.isFinite(y)||x<left){prev=null;continue}
+   data=true;c.strokeStyle=color;c.lineWidth=2
+   if(prev&&p[0]-prev[2]<15000){
+    c.beginPath();c.moveTo(prev[0],prev[1]);c.lineTo(x,y);c.stroke()
+    const fill=c.createLinearGradient(0,0,0,base);fill.addColorStop(0,color+'35');fill.addColorStop(1,color+'00')
+    c.lineTo(x,base);c.lineTo(prev[0],base);c.fillStyle=fill;c.fill()
+   }
+   prev=[x,y,p[0]]
+  }
+  if(prev){c.beginPath();c.fillStyle=color;c.arc(prev[0],prev[1],3,0,Math.PI*2);c.fill()}
+ }
+ if(!data||points.length===1){c.fillStyle='#a0a8b6';c.fillText(data?'Collecting samples…':'Waiting for telemetry',left+12,base/2)}
+}
+function clearPreview(){
+ selected='';$('screen').replaceChildren('Select a completed output');$('recent').replaceChildren()
+ $('fileName').textContent='';$('external').hidden=true;$('external').removeAttribute('href')
+}
+function preview(url,name){
+ if(selected===url)return
+ selected=url;$('external').href=url;$('external').hidden=false;$('fileName').textContent=name
+ if(!/\.(mp4|mov|webm|m4v|png|webp|gif|jpe?g)$/i.test(name)){$('screen').textContent='Open this format externally.';return}
+ const video=/\.(mp4|mov|webm|m4v)$/i.test(name),el=node(video?'video':'img','')
+ if(video){el.controls=true;el.playsInline=true;el.preload='metadata'}else el.alt=name
+ el.onerror=()=>{if(selected===url)$('screen').textContent='Preview unavailable. Try Open file.'}
+ el.src=url;$('screen').replaceChildren(el)
+}
+
 async function refresh(){
  let id=++serial;
  try{
  let s=JSON.parse(await call('state'));if(id!==serial||closed)return;
- $('studio').hidden=$('metrics').hidden=!s.ok
+ if(!last||(!last.ok&&s.ok&&page==='connect'))page=s.ok?'overview':'connect'
+ if(!s.ok||s.ip!==last?.ip){points=[];clearPreview()}
+ last=s;layout()
  $('library').hidden=!s.host&&!s.ok;$('modelForm').hidden=!s.host;$('download').disabled=s.busy
  if(s.ok){monitor(id);if(!scanned){scan();scanned=true}}else{scanned=false;$('inventory').textContent='Start ComfyUI to see installed models.'}
  $('win').hidden=!s.host;$('mac').hidden=s.host;
  $('role').textContent=s.host?'WINDOWS  /  GPU SERVER':'MAC  /  '+(s.ip||'CLIENT')
- $('title').textContent=s.ok?'Ready to render':s.busy?'Setting up…':s.host?'Set up your PC':s.paired?'Waiting for your PC':'Connect your Mac'
+ $('title').textContent=page==='outputs'?'Render studio':page==='models'?'Model library':page==='connect'&&s.ok?'Connection':s.ok?'Ready to render':s.busy?'Setting up…':s.host?'Set up your PC':s.paired?'Waiting for your PC':'Connect your Mac'
  $('device').textContent=s.device.startsWith('Get ')&&!s.device.includes('key changed')?(s.host?'Waiting for ComfyUI on port 8188':'Check that the PC is awake, RenderLink is running and the home network allows the connection.'):s.device;$('note').textContent=s.note;
- $('badge').textContent=s.ok?'● CUDA ONLINE':'○ STANDBY';$('badge').className=s.ok?'on':''
+ $('badge').textContent=s.ok?'● CUDA ONLINE':'○ STANDBY';$('badge').className=s.ok?'pill on':'pill'
  $('start').disabled=$('install').disabled=s.busy||s.ok
  $('forget').textContent=s.host?'Revoke pairing':'Forget PC'
  $('open').hidden=!s.ok;$('change').hidden=!s.paired
@@ -64,7 +158,7 @@ async function refresh(){
  if(first){$('folder').value=s.folder;$('ip').value=s.ip;first=false}
  let list=s.ips||[];if(list.join()!=Array.from($('ips').options,o=>o.value).join())$('ips').replaceChildren(...list.map(ip=>new Option(ip,ip)))
  $('export').disabled=!list.length
- }catch(e){if(!closed)$('note').textContent='Dashboard unavailable. Reopen RenderLink. '+e.message}
+ }catch(e){if(!closed){$('note').textContent='Dashboard unavailable. Reopen RenderLink. '+e.message;$('badge').textContent='OFFLINE';$('badge').className='pill';$('open').hidden=true;$('title').textContent='Connection lost';if(last)last.ok=false;clearPreview();points=[];layout()}}
 }
 async function act(action,data){try{await call(action,data);first=true;refresh()}catch(e){alert(e.message)}}
 $('install').onclick=()=>{if(confirm('Download and run the official NVIDIA portable build from GitHub? Allow several GB of disk space.'))act('install')}
@@ -83,37 +177,46 @@ $('interrupt').onclick=()=>{if(confirm('Interrupt the current ComfyUI job, inclu
 async function monitor(id){
  const read=async route=>{try{return JSON.parse(await call(route))}catch{return null}}
  let t=performance.now(),ms
- const [stats,q,g,h]=await Promise.all([read('system_stats').then(v=>{ms=Math.round(performance.now()-t);return v}),read('queue'),read('gpu'),$('historyPanel').open?read('history'):null])
+ const [stats,q,g,h]=await Promise.all([read('system_stats').then(v=>{ms=Math.round(performance.now()-t);return v}),read('queue'),read('gpu'),page==='outputs'?read('history'):null])
  if(id!==serial||closed)return
  const d=stats?.devices?.find(x=>x.name?.toLowerCase().includes('cuda'))
+ points.push([Date.now(),parseFloat(g?.[0]),d?.vram_total&&d?.vram_free!=null?100*(1-d.vram_free/d.vram_total):NaN])
+ points=points.filter(x=>Date.now()-x[0]<=180000).slice(-120);draw()
  $('metrics').replaceChildren()
  function metric(k,v){const a=node('article','');a.append(node('small',k),node('strong',v));$('metrics').append(a)}
  const unit=(x,u)=>Number.isFinite(parseFloat(x))?Math.round(parseFloat(x))+u:'—'
  metric('VRAM USED',d?.vram_free!=null?((d.vram_total-d.vram_free)/2**30).toFixed(1)+' GiB':'—')
- metric('GPU 01',unit(g?.[0],'%'));metric('TEMP',unit(g?.[1],' °C'));metric('POWER',unit(g?.[2],' W'));metric('API RESPONSE',stats?ms+' ms':'—')
+ metric('GPU LOAD',unit(g?.[0],'%'));metric('TEMP',unit(g?.[1],' °C'));metric('POWER',unit(g?.[2],' W'));metric('API RESPONSE',stats?ms+' ms':'—')
  let running=q?.queue_running||[],pending=q?.queue_pending||[]
  $('counts').textContent=q?running.length+' running  /  '+pending.length+' waiting':'Queue unavailable'
  $('interrupt').disabled=!running.length;$('jobs').replaceChildren()
+ for(let job of running){let line=node('div','Rendering · '+String(job[1]).slice(0,12));line.className='running';$('jobs').append(line)}
  for(let job of pending.slice(0,20)){
  let row=node('div','Waiting · '+String(job[1]).slice(0,12)),btn=node('button','Remove')
  btn.onclick=()=>{if(confirm('Remove this pending job?'))act('remove',{IP:job[1]})};row.append(btn);$('jobs').append(row)
  }
- if(!$('historyPanel').open)return
- $('recent').replaceChildren()
+ if(page!=='outputs')return
+ const list=new Map()
  for(const job of Object.values(h||{}).reverse())for(const out of Object.values(job.outputs||{}))for(const f of [...(out.images||[]),...(out.gifs||[]),...(out.videos||[])]){
- if(f.type!=='output'||$('recent').childElementCount>=8)continue
- let a=node('a',f.filename);a.href='http://127.0.0.1:8188/view?'+new URLSearchParams({filename:f.filename,type:'output',subfolder:f.subfolder||''});a.target='_blank';a.rel='noreferrer'
- if(/\.(png|jpg|jpeg|webp)$/i.test(f.filename)){let img=node('img','');img.loading='lazy';img.src=a.href;img.alt='';a.prepend(img)}
- $('recent').append(a)
+  if(f.type!=='output'||!f.filename||list.size>=8)continue
+  let url='http://127.0.0.1:8188/view?'+new URLSearchParams({filename:f.filename,type:'output',subfolder:f.subfolder||''})
+  list.set(url,f.filename)
  }
- if(!$('recent').childElementCount)$('recent').textContent=h?'No recent files':'History unavailable'
+ $('recent').replaceChildren()
+ for(const [url,name] of list){
+  const button=node('button',name)
+  button.onclick=()=>{preview(url,name);for(const b of $('recent').children)b.classList.toggle('selected',b===button)}
+  button.classList.toggle('selected',selected===url)
+  $('recent').append(button)
+ }
+ if(!list.size)$('recent').textContent=h?'No recent files':'History unavailable'
 }
 $('quit').onclick=async()=>{
  if(!confirm('Quit RenderLink? A managed ComfyUI will stop if idle.'))return
  try{try{await call('quit')}catch(e){if(!confirm(e.message+' Quit the bridge only and leave ComfyUI running?'))return;await call('quit',{Leave:true})}
- closed=true;document.querySelector('main').innerHTML='<h1>RenderLink stopped</h1>You can close this tab.'}catch(e){alert(e.message)}
+ closed=true;document.body.innerHTML='<h1>RenderLink stopped</h1>You can close this tab.'}catch(e){alert(e.message)}
 }
-$('historyPanel').ontoggle=()=>{if(!closed&&$('historyPanel').open)refresh()}
+window.addEventListener('resize',draw)
 document.addEventListener('visibilitychange',()=>{if(!closed&&!document.hidden)refresh()})
 refresh();setInterval(()=>{if(!closed&&!document.hidden)refresh()},6500)
 </script></html>

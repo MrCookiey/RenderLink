@@ -1,4 +1,4 @@
-RenderLink 2.0 RC2   |   Windows 11 x64 + Apple Silicon Mac
+RenderLink 2.0 RC3   |   Windows 11 x64 + Apple Silicon Mac
 ============================================================
 Use both apps on a trusted home network. Each opens a local dashboard in your
 default browser. No Python, SSH, or terminal setup is needed. These builds
@@ -76,7 +76,7 @@ DASHBOARD
 GPU usage, temperature and power use NVIDIA's nvidia-smi for device 0.
 Dashes mean unavailable. API response includes server processing time.
 Interrupt affects the current job across clients. Remove affects a pending
-entry. Recent outputs links to saved files. Open ComfyUI for live progress.
+entry. Render studio lists saved files. Open ComfyUI for live progress.
 Models lists the running server's files. Downloads use the portable folder
 shown on Windows. Verify it matches your server before using this feature.
 Use only a trusted public Hugging Face resolve URL and SHA-256, up to 64 GiB
@@ -95,3 +95,12 @@ Cross-compiled on Linux. Tested with a mock GPU/API and simulated local
 network, including browser pairing, HTTP and WebSocket forwarding. Native
 launch, Windows installer, real GPU and home firewall remain unverified.
 For source builds use Go 1.26.5 and run sh build.sh in the source folder.
+
+RC3 WORKSPACE
+Use Connection for setup, pairing and address changes. Overview plots GPU
+load and VRAM as percentages over the last three minutes of the open tab.
+Readings arrive about every 6.5 seconds while visible. Gaps indicate missing
+samples. Render studio lists recent ComfyUI output files with inline playback
+for supported formats. Select Open file for external viewing. Use Models
+for installed weights and Windows downloads. Reels Factory is a separate
+Mac source companion with New reel, Exports and Local setup views.
