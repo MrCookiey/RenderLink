@@ -11,7 +11,6 @@ sed -i 's@"https://" + p.IP + ":18443"@"https://127.0.0.1:18443"@g' sim/main.go
 go build -buildvcs=false -o macsim ./sim
 go test -buildvcs=false -c -o demo
 DEMO=1 ./demo -test.run TestDemo & pid=$!
-XDG_CONFIG_HOME=$PWD/temp ./macsim >mac.url & mpid=$!
-trap 'kill "$pid" "$mpid" 2>/dev/null || true; rm -rf "$d"' EXIT
+trap 'kill "$pid" 2>/dev/null || true; rm -rf "$d"' EXIT
 sleep .6
 python3 check.py
