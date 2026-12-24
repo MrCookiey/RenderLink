@@ -1,4 +1,4 @@
-RenderLink 2.0 RC3   |   Windows 11 x64 + Apple Silicon Mac
+RenderLink 2.0 RC4   |   Windows 11 x64 + Apple Silicon Mac
 ============================================================
 Use both apps on a trusted home network. Each opens a local dashboard in your
 default browser. No Python, SSH, or terminal setup is needed. These builds
@@ -96,7 +96,15 @@ network, including browser pairing, HTTP and WebSocket forwarding. Native
 launch, Windows installer, real GPU and home firewall remain unverified.
 For source builds use Go 1.26.5 and run sh build.sh in the source folder.
 
-RC3 WORKSPACE
+RC4 UPDATE
+Finish renders and quit both apps before replacing them. Keep settings
+and existing models. Open the new Windows build, then the new Mac app.
+Use the dashboard opened by the app. Close old tabs from previous versions.
+If the browser reuses an RC4 tab, it reloads when the session URL changes.
+For the silent video timing fix, use the updated ReelsFactory directory
+from this Mac ZIP. Existing exports are unchanged.
+
+WORKSPACE
 Use Connection for setup, pairing and address changes. Overview plots GPU
 load and VRAM as percentages over the last three minutes of the open tab.
 Readings arrive about every 6.5 seconds while visible. Gaps indicate missing

@@ -1,10 +1,12 @@
-# RenderLink 2.0.0-rc.3
+# RenderLink 2.0.0-rc.4
 
 Run ComfyUI on Windows 11 x64 and work from Apple Silicon over your trusted home network. Both dashboards run in the default browser. This is an unsigned release candidate. The Mac app has not been notarized.
 
 Start with [setup and troubleshooting](START-HERE.txt). The [Reels Factory source companion](integrations/ReelsFactory/README.txt) is optional.
 
 ## What's included
+
+- RC4 fixes dashboard restart in a reused browser tab and the short final frame duration in silent exports. Update both apps and use the new Reels Factory folder in the Mac ZIP.
 
 - RC3 introduces sidebar navigation, a three-minute GPU and VRAM chart, a render studio with inline previews, and a matching Reels Factory workspace with clip and export playback.
 
