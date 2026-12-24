@@ -11,7 +11,7 @@ if [[ "$1" == tools ]]; then
    fi
  fi
  [[ -x env/bin/python ]] || { echo 'Install ARM64 Python 3.12 or uv, then retry.'; exit 1; }
- env/bin/python -m pip install imageio-ffmpeg==0.6.0
+ env/bin/python -m pip install imageio-ffmpeg==0.6.0 numpy onnxruntime
  ln -sf "$(env/bin/python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')" env/bin/ffmpeg
 else
  env/bin/python -m pip install https://github.com/Blaizzy/mlx-video/archive/87db56a51758fefb748a359b90a5283bb8ba4837.zip

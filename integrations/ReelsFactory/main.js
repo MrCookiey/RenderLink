@@ -18,6 +18,7 @@ ipcMain.handle('studio',async(e,action,j)=>{
  if(action==='status')return {tools:fs.existsSync(bin+'ffmpeg'),ai:fs.existsSync(bin+'mlx_video.ltx_2.generate'),history:fs.readdirSync(movies).filter(n=>/^\d{8}-\d{6}$/.test(n)&&fs.existsSync(movies+'/'+n+'/Final.mp4')).sort().reverse()}
  if(action==='folder')return shell.openPath(movies)
  if(action==='preview'&&/^\d{8}-\d{6}$/.test(j))return shell.openPath(movies+'/'+j+'/Final.mp4')
+ if(action==='onnx')return (await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:'Trusted RGB super-resolution model',extensions:['onnx']}]})).filePaths
  if(action==='workflow')return (await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:'Trusted ComfyUI API graph',extensions:['json']}]})).filePaths
  if(['clips','image','music'].includes(action))return (await dialog.showOpenDialog(win,{properties:action==='clips'?['openFile','multiSelections']:['openFile'],filters:[{name:action,extensions:{clips:['mp4','mov','m4v'],image:['png','jpg','jpeg'],music:['wav','mp3','m4a']}[action]}]})).filePaths
  if(child)throw Error('A job is running')

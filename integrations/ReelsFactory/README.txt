@@ -63,3 +63,29 @@ Exports are in ~/Movies/Reels Factory. The Python environment and job
 files use ~/AI/ReelsFactory/local-v01, shared with the prior build.
 Prompts and intermediate files can remain on disk. Mac launch and MLX
 generation are unverified. See LICENSE for source attribution.
+
+RC2 • OPTIONAL AI UPSCALING
+Run Export tools again to install NumPy and ONNX Runtime. Choose Import
+clips or AI scenes, set the canvas, then select Lite 2× under AI upscale.
+Start with a short low-resolution SDR clip. The model runs on the Mac CPU
+after generation. The same process handles Windows-generated clips. HD is
+selected automatically. The final video is center-cropped to the canvas,
+encoded at 30 fps and resized to 1080 pixels on the short edge. The model
+scale describes an intermediate frame. The source clip is never overwritten.
+
+Lite 2× includes a small nonlinear subpixel model fitted to synthetic edges.
+It has no temporal motion estimation and can introduce shimmer. Large inputs
+may benefit more from leaving AI off. For a custom model, choose a trusted
+local ONNX file with one RGB float32 NCHW input in [0,1] accepting 160x160
+tiles and a first RGB output in [0,1] at 320x320 or 640x640. Inference uses
+a 16-pixel overlap margin. The limits are 4.5 MP input and 18 MP enhanced
+per frame. HDR and variable frame timings are not preserved. Silent exports
+of up to eight clips without music or AI can use one encode without audio.
+The Mac CPU path has no CUDA requirement. Live hardware testing is pending.
+
+Developer tests from this directory require ffmpeg and ffprobe on PATH,
+plus numpy, onnxruntime, onnx and coverage. Run
+python3 -m coverage run --source=upscale,video_export -m unittest test_upscale test_route
+python3 -m coverage report -m
+The ONNX fixture checks the adapter and dimensions only. To reproduce
+the bundled model run python3 train_lite.py in a disposable source copy.

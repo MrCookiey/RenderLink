@@ -1,6 +1,6 @@
 import json, sys, subprocess, os, shutil, time
 from pathlib import Path
-import renderlink
+import renderlink, video_export
 
 def run(*args):
     subprocess.run(list(map(str,args)),check=True)
@@ -19,6 +19,15 @@ def render(job,folder):
     if not clips and not prompts: raise ValueError('Enter a scene or choose clips')
     sec=int(job['seconds'])
     if sec not in (1,3,5): raise ValueError('Invalid duration')
+    model=None
+    if job.get('upscale','Off')!='Off':
+        try:
+            import upscale
+            model=upscale.Lite() if job['upscale']=='Lite' else upscale.Onnx(job['onnx'])
+        except ImportError as exc:
+            raise RuntimeError('Run Export tools again for AI dependencies.') from exc
+        if job.get('draft'):raise ValueError('Select HD for AI enhancement.')
+        print('AI upscaler loaded',model.scale,'x',flush=True)
     if not clips:
         parts=[]
         for i,p in enumerate(prompts):
@@ -39,18 +48,25 @@ def render(job,folder):
             if job.get('audio'): args+=['--audio']
             run(*args)
             clips.append(str(Path(out).resolve()))
+    filt=f'scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps=30,format=yuv420p'
     files=[]
-    for i,c in enumerate(clips):
-        print('Preparing clip',i+1,'of',len(clips),flush=True)
-        name=f'clip{i}.mp4'
-        filt=f'scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps=30,format=yuv420p'
-        probe=subprocess.run([ff,'-i',c],capture_output=True).stderr
-        sound=[] if b'Audio:' in probe else ['-f','lavfi','-i','anullsrc=r=48000:cl=stereo']
-        run(ff,'-loglevel','error','-i',c,*sound,'-map','0:v:0','-map','0:a:0' if not sound else '1:a:0','-vf',filt,'-af','apad','-shortest','-c:v','libx264','-preset','veryfast','-c:a','aac','-ar','48000','-ac','2',name)
-        files.append('file '+name)
-    Path('list.txt').write_text('\n'.join(files))
-    extra=['-i',job['music'],'-map','0:v','-map','1:a:0','-af','apad','-shortest','-c:a','aac'] if job.get('music') else ['-c:a','copy']
-    run(ff,'-loglevel','error','-f','concat','-i','list.txt',*extra,'-c:v','copy','-movflags','+faststart','Reel.mp4')
+    if model or job.get('music') or not video_export.silent_export(ff,clips,filt):
+        for i,c in enumerate(clips):
+            print('Preparing clip',i+1,'of',len(clips),flush=True)
+            name=f'clip{i}.mp4'
+            temp=f'video{i}.mp4'
+            if model:
+                video_export.encode_ai(ff,c,temp,model,filt)
+            else:
+                run(ff,'-loglevel','error','-i',c,'-map','0:v:0','-an','-vf',filt,
+                    '-c:v','libx264','-preset','veryfast',temp)
+            video_export.mux_audio(ff,temp,c,name)
+            files.append('file '+name)
+        Path('list.txt').write_text('\n'.join(files))
+        joined='joined.mp4' if job.get('music') else 'Reel.mp4'
+        run(ff,'-loglevel','error','-f','concat','-i','list.txt','-c','copy','-movflags','+faststart',joined)
+        if job.get('music'):
+            video_export.mux_audio(ff,joined,job['music'],'Reel.mp4')
     run(ff,'-loglevel','error','-i','Reel.mp4','-frames:v','1','Cover.jpg')
     for i in range(len(files)): Path(f'clip{i}.mp4').unlink()
     Path('Reel.mp4').rename('Final.mp4')

@@ -12,6 +12,8 @@
 <div id=imports hidden><p>Choose clips in playback order. Each clip is center-cropped to fit.</p><button id=clips>+ Add videos</button></div>
 <div class=row><button id=music>+ Replace soundtrack</button><button id=reset>Clear media</button></div><p id=files></p>
 <div class=row><label>Canvas<select id=shape><option>Portrait<option>Wide<option>Square</select></label><label>Output<select id=quality><option>Draft · 512 px long edge<option>HD · 1080 px short edge</select></label></div>
+<div class=row><label>AI upscale · HD export<select id=upscale><option value=Off>Off</option><option value=Lite>Lite 2× · bundled</option><option value=ONNX>ONNX · custom 2× or 4×</option></select></label><button id=onnx hidden>Choose ONNX model</button></div>
+<p id=aiHint hidden>Frame-by-frame processing on your Mac CPU. Use a short SDR clip first.</p>
 <div class=row><button id=go>Generate reel →</button><button id=stop disabled>Cancel</button></div>
 </section><aside><h3>Local setup</h3><p id=ready></p><div class=row><button id=tools>1 · Export tools</button><button id=ai>2 · MLX engine</button></div>
 <p>Requires ARM64 Python 3.12 or uv. For the first AI render, turn off cached-only mode to download the weights.</p><hr><h3 id=state>Idle</h3><pre id=log>Ready for a new project.</pre><hr><h3>Recent exports</h3><div id=history></div></aside></main><script src="ui.js"></script>
