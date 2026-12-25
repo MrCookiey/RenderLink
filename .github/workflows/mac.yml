@@ -95,5 +95,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v2.0.0-rc.9 >/dev/null 2>&1; then exit 0; fi
-          gh release create v2.0.0-rc.9 RenderLink-Mac.zip RenderLink-Windows.zip --target "$GITHUB_SHA" --prerelease --title "RenderLink RC9 | Multi-reference storyboards and video quality" --notes "Update both apps and use recent ComfyUI. FLUX.2 Klein FP8 accepts up to six reference photos (about 12.45 GB of new models). Use RealVisXL to keep the earlier workflow. Animate my photo skips still generation. Cinematic runs Wan 14B at 720p in 20 steps. Compact uses Wan 5B. Ultra adds Real-ESRGAN and RIFE on Windows for 1080p at 32 fps. Try one second first. Reference PNGs stay in ComfyUI/input. Read START-HERE.txt. Apple Silicon ad hoc signature without notarization. Windows unsigned. Real GPU memory requirements and results vary."
+          if gh release view v2.0.0-rc.10 >/dev/null 2>&1; then exit 0; fi
+          gh release create v2.0.0-rc.10 RenderLink-Mac.zip RenderLink-Windows.zip --target "$GITHUB_SHA" --prerelease --title "RenderLink RC10 | Live progress and render time" --notes "Update the Mac app while idle. Your RC9 Windows server can stay installed. Storyboard shows the current shot, stage, elapsed time and estimated remaining Windows render time. Timing adjusts as samples and shots finish. The Mac may need extra time to transfer and join clips. The bar reaches 100% after saving. Live event availability depends on ComfyUI. Apple Silicon ad hoc signature without notarization. Windows unsigned."

@@ -29,6 +29,9 @@ func mock(w http.ResponseWriter, r *http.Request) {
 	}
 	if strings.HasPrefix(r.URL.Path, "/history/story-") {
 		id := strings.TrimPrefix(r.URL.Path, "/history/")
+		if strings.HasSuffix(id, ".mp4") {
+			time.Sleep(3300 * time.Millisecond)
+		}
 		json.NewEncoder(w).Encode(inputs{id: inputs{"outputs": inputs{"31": inputs{"images": []inputs{{"filename": id, "type": "output", "subfolder": "RenderLink/Story"}}}}}})
 		return
 	}
@@ -61,7 +64,15 @@ func mock(w http.ResponseWriter, r *http.Request) {
 			if strings.Contains(string(data), "SaveVideo") {
 				ext = ".mp4"
 			}
-			json.NewEncoder(w).Encode(inputs{"prompt_id": "story-" + random()[:10] + ext})
+			var submission struct {
+				Client string `json:"client_id"`
+			}
+			json.Unmarshal(data, &submission)
+			if len(submission.Client) < 10 {
+				http.Error(w, "no client", 400)
+				return
+			}
+			json.NewEncoder(w).Encode(inputs{"prompt_id": "story-" + submission.Client[:10] + ext})
 			return
 		}
 		if strings.Contains(string(data), "fixture scene") {
@@ -90,6 +101,17 @@ func mock(w http.ResponseWriter, r *http.Request) {
 		c, b, _ := w.(http.Hijacker).Hijack()
 		defer c.Close()
 		fmt.Fprintf(b, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: %s\r\n\r\n", base64.StdEncoding.EncodeToString(key[:]))
+		if sid := r.URL.Query().Get("clientId"); len(sid) >= 10 {
+			b.Flush()
+			for _, step := range []int{1, 6} {
+				msg := fmt.Sprintf(`{"type":"progress","data":{"prompt_id":"story-%s.mp4","node":"13","value":%d,"max":10}}`, sid[:10], step)
+				b.Write([]byte{129, byte(len(msg))})
+				b.WriteString(msg)
+				b.Flush()
+				time.Sleep(1200 * time.Millisecond)
+			}
+			return
+		}
 		b.Write([]byte{129, 2, 79, 75})
 		b.Flush()
 		time.Sleep(time.Millisecond * 100)

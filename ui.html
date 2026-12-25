@@ -57,7 +57,16 @@ canvas{width:100%;height:215px;display:block;margin-top:18px}
 #refGrid:not(:empty){margin:12px 0}
 #qualityHelp,#refHelp{font-size:13px;color:var(--muted);margin:7px 0}
 #engine,#quality{color:var(--lime)}
-</style><nav><b><i></i>RenderLink</b><small>WORKSPACE</small><div><button data-page="overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button><button id=storyNav hidden data-page="story"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16M2 12h20"/></svg>Storyboard</button><button data-page="outputs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M10 9l5 3-5 3z"/></svg>Render studio</button><button data-page="models"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>Models</button><button data-page="connect"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6 M8 10l-3 3a4 4 0 0 0 6 6l3-3 M16 14l3-3a4 4 0 0 0-6-6l-3 3"/></svg>Connection</button></div><div class=bottom><button id=quit>Quit RenderLink</button><small>v2.0　/　RC9</small></div></nav>
+.renderMeter{margin-top:14px;padding:14px 16px;background:#101418;border:1px solid var(--edge);border-radius:12px;overflow-wrap:anywhere}
+.renderMeter progress{display:block;width:100%;height:8px;accent-color:var(--lime);margin:11px 0;border:none;border-radius:6px;overflow:hidden;background:#30363e}
+.renderMeter progress::-webkit-progress-bar{background:#30363e}
+.renderMeter progress::-webkit-progress-value{background:var(--lime);border-radius:6px;transition:width .35s}
+.renderMeter strong{font-size:13px}.renderMeter output{font-variant-numeric:tabular-nums;color:var(--lime)}
+.renderMeter .timing{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.renderMeter.failed{border-color:#81543d}.renderMeter.failed strong{color:#ffbc9b}
+.renderMeter .detail{margin:8px 0 0;color:var(--muted)}
+@media(prefers-reduced-motion:no-preference){.renderMeter.busy progress{animation:pulseBar 1.6s infinite alternate}@keyframes pulseBar{to{opacity:.45}}}
+</style><nav><b><i></i>RenderLink</b><small>WORKSPACE</small><div><button data-page="overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button><button id=storyNav hidden data-page="story"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16M2 12h20"/></svg>Storyboard</button><button data-page="outputs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M10 9l5 3-5 3z"/></svg>Render studio</button><button data-page="models"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>Models</button><button data-page="connect"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6 M8 10l-3 3a4 4 0 0 0 6 6l3-3 M16 14l3-3a4 4 0 0 0-6-6l-3 3"/></svg>Connection</button></div><div class=bottom><button id=quit>Quit RenderLink</button><small>v2.0　/　RC10</small></div></nav>
 <main><header><small id=role>LOCAL NETWORK</small><div class=row><small class=pill id=badge>CHECKING</small><a class="primary btn" hidden id=open href="http://127.0.0.1:8188" target=_blank rel=noreferrer>Open ComfyUI ↗</a></div></header>
 <h1 id=title>Connecting…</h1><p id=device></p><p id=note role=status></p>
 <div id=offline hidden><section>Connect your devices and start ComfyUI to use this view. <button id=setup>Open connection</button></section></div>
@@ -77,6 +86,7 @@ canvas{width:100%;height:215px;display:block;margin-top:18px}
 <label id=negativeLabel>Negative prompt · what to avoid<input id=negative maxlength=600 value="illustration, CGI, plastic surfaces, oversaturated colors, distorted proportions, watermark"></label>
 <div class="row spread" style="margin-top:14px"><small id=photoSize>RealVisXL 5 · 768 × 1344 · Four stills</small><button class=primary id=draft>Generate 4 images</button></div>
 </section>
+<div id=imageMeter class=renderMeter hidden></div>
 <div id=storyMessage role=status aria-live=polite></div>
 <button id=storyModels hidden>Review missing models</button>
 <div class="row spread" style="margin:22px 0 12px"><h2>02　Review & approve</h2><small id=approvedCount></small></div>
@@ -95,6 +105,7 @@ canvas{width:100%;height:215px;display:block;margin-top:18px}
 <option value=draft>Draft · 14B · Fast preview</option><option value=cinematic selected>Cinematic · 14B · Native 720p</option><option value=compact>Compact · 5B · 24 fps</option><option value=ultra>Ultra · 14B · 1080p + RIFE</option></select></label>
 <label>Mac colour grade<select id=grade><option value=natural>Natural</option><option value=warm>Warm</option><option value=cool>Cool</option></select></label></div><p id=qualityHelp></p>
 <div class="row spread"><small>Wan 2.2　·　Silent MP4</small><button id=animate class=primary disabled>Generate video</button></div>
+<div id=videoMeter class=renderMeter hidden></div>
 <div id=shotLinks class=row></div><button id=reveal hidden>Show last MP4 in Finder</button>
 </section>
 </div>
@@ -370,6 +381,45 @@ function storyURL(path){
 function storyLink(path,title){
  const a=node('a',title);a.href=storyURL(path);a.target='_blank';a.rel='noreferrer';return a
 }
+function timeLabel(seconds){
+ const s=Math.max(0,Math.floor(seconds)),minutes=Math.floor(s/60)
+ return (minutes>=60?Math.floor(minutes/60)+'h ':'')+(minutes?minutes%60+'m ':'')+s%60+'s'
+}
+let lastTick=0
+function drawMeter(p,status=''){
+ const video=p?.Action==='video'
+ const box=$(video?'videoMeter':'imageMeter')
+ $(video?'imageMeter':'videoMeter').hidden=true
+ box.hidden=!p
+ if(!p)return
+ if(!box.children.length){
+  box.innerHTML='<div class="row spread"><strong role="status"></strong><output></output></div><progress max="100" aria-label="Overall generation progress"></progress><div class="row spread timing"><span></span><span></span></div><div class=detail></div><button hidden>Review missing models</button>'
+  box.querySelector('button').onclick=()=>$('storyModels').click()
+ }
+ const title=box.querySelector('strong'),bar=box.querySelector('progress'),detail=box.querySelector('.detail')
+ const [elapsed,eta]=box.querySelectorAll('.timing span')
+ const final=p.Done||p.Failed
+ const unknown=!final&&!p.Percent
+ box.classList.toggle('busy',unknown)
+ box.classList.toggle('failed',!!p.Failed)
+ const label=p.Current&&!final&&!p.Stage.startsWith('Mac')?(video?'Shot ':'Image ')+p.Current+' of '+p.Total+' · ':''
+ const heading=label+p.Stage
+ if(title.textContent!==heading)title.textContent=heading
+ if(unknown)bar.removeAttribute('value');else bar.value=p.Percent
+ box.querySelector('output').textContent=unknown?'':(final?'':'≈ ')+p.Percent+'%'
+ elapsed.textContent=(final?'Total time · ':'Elapsed · ')+timeLabel(p.Elapsed)
+ eta.textContent=final?'':p.Stage.startsWith('Mac')?'Finishing export':p.Remaining>0?'About '+timeLabel(p.Remaining)+' of rendering left':'Estimating time…'
+ detail.textContent=final?status:''
+ detail.hidden=!detail.textContent
+ box.querySelector('button').hidden=!(video&&p.Failed&&board?.Missing?.length)
+}
+setInterval(()=>{
+ const p=board?.Progress
+ if(!p||!board.Working||p.Failed||p.Done||page!=='story')return
+ const dt=Math.floor((performance.now()-lastTick)/1000)
+ if(dt>5)return
+ drawMeter({...p,Elapsed:p.Elapsed+dt,Remaining:p.Remaining-dt})
+},1000)
 function showBoard(data){
  if(!board){$('idea').value=data.Prompt;$('motion').value=data.Motion;$('aspect').value=data.Wide?'wide':'tall'
   if(data.Engine)$('engine').value=data.Engine
@@ -382,6 +432,7 @@ function showBoard(data){
   }
  }
  board=data
+ lastTick=performance.now();drawMeter(data.Progress,data.Status)
  $('storyState').textContent=data.Working?'In progress':'Ready'
  $('storyMessage').textContent=data.Status||'Start with a still image prompt. Video generation waits for your approval.'
  $('storyModels').hidden=!data.Missing?.length
@@ -421,13 +472,23 @@ async function storyAction(Action='',options={}){
  if(storyPending)return
  clearTimeout(storyTimer)
  storyPending=true;lockStory()
+ const starting=['generate','video','revise'].includes(Action)
+ if(starting){
+  const p={Action,Stage:'Sending request…',Elapsed:0}
+  drawMeter(p)
+  $(Action==='video'?'videoMeter':'imageMeter').scrollIntoView({block:'nearest'})
+ }
  try{
   const data=JSON.parse(await call('story',{Story:{Action,...options}}))
   showBoard(data)
- }catch(e){$('storyMessage').textContent=e.message}
+ }catch(e){
+  $('storyMessage').textContent=e.message
+  if(starting)drawMeter({Action,Stage:'Request unconfirmed',Failed:true,Elapsed:0,Percent:0},e.message+' Check Render studio before retrying.')
+  else if(board?.Working&&board.Progress)drawMeter({...board.Progress,Stage:'Reconnecting…',Remaining:-1})
+ }
  finally{
   storyPending=false;lockStory()
-  if(board?.Working)storyTimer=setTimeout(()=>storyAction(),1800)
+  if(board?.Working)storyTimer=setTimeout(()=>storyAction(),1000)
  }
 }
 function closeEdit(){editing=-1;$('editShot').hidden=true;$('changeText').value=''}

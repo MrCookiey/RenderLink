@@ -19,6 +19,8 @@ import (
 
 type still struct{ File, Prompt string }
 type board struct {
+	meter    *renderMeter
+	Progress *renderProgress `json:",omitempty"`
 	photoOptions
 	Prompt, Motion, Status, Final string
 	Wide, Working                 bool
@@ -76,6 +78,13 @@ func approved(b board, i int) bool {
 	}
 	return false
 }
+func sendBoard(w http.ResponseWriter, b board) {
+	if b.meter != nil {
+		v := b.meter.snapshot(time.Now())
+		b.Progress = &v
+	}
+	json.NewEncoder(w).Encode(b)
+}
 func storyControl(w http.ResponseWriter, r *http.Request, p Pair, a storyRequest) {
 	if host || !valid(p) || unavailable {
 		http.Error(w, "Open Storyboard on the paired Mac.", 409)
@@ -92,7 +101,7 @@ func storyControl(w http.ResponseWriter, r *http.Request, p Pair, a storyRequest
 	b.Working = storyRunning
 	if a.Action == "" {
 		storyLock.Unlock()
-		json.NewEncoder(w).Encode(b)
+		sendBoard(w, b)
 		return
 	}
 	fail := func(s string) { storyLock.Unlock(); http.Error(w, s, 409) }
@@ -186,7 +195,7 @@ func storyControl(w http.ResponseWriter, r *http.Request, p Pair, a storyRequest
 		if b.Final != "" && filepath.Base(b.Final) == b.Final {
 			exec.Command("/usr/bin/open", "-R", filepath.Join(movieDir(), b.Final)).Run()
 		}
-		json.NewEncoder(w).Encode(b)
+		sendBoard(w, b)
 		return
 	default:
 		fail("Unknown action.")
@@ -194,6 +203,7 @@ func storyControl(w http.ResponseWriter, r *http.Request, p Pair, a storyRequest
 	}
 	storyRunning = true
 	storyLock.Unlock()
+	b.meter = nil
 	b.Status = ""
 	b.Missing = nil
 	if a.Action == "approve" || a.Action == "undo" {
@@ -202,12 +212,22 @@ func storyControl(w http.ResponseWriter, r *http.Request, p Pair, a storyRequest
 		storyRunning = false
 		storyLock.Unlock()
 	} else {
+		count := 1
+		if a.Action == "generate" && a.Engine != "exact" {
+			count = 4
+		}
+		if a.Action == "video" {
+			count = len(b.Order)
+		}
+		b.meter = newMeter(a.Action, count)
 		b.Working = true
 		b.Status = "Checking Windows models…"
 		saveBoard(b)
 		go func() {
 			result := b
-			if e := runStory(&result, p, a); e != nil {
+			e := runStory(&result, p, a)
+			result.meter.finish(e != nil)
+			if e != nil {
 				result.Status = e.Error()
 			}
 			result.Working = false
@@ -217,7 +237,7 @@ func storyControl(w http.ResponseWriter, r *http.Request, p Pair, a storyRequest
 			storyLock.Unlock()
 		}()
 	}
-	json.NewEncoder(w).Encode(b)
+	sendBoard(w, b)
 }
 
 // Requests go only to the pinned Windows PC. Never automatically retry a submission.
@@ -268,17 +288,23 @@ func readStory(ctx context.Context, p Pair, route string, data, out any) error {
 
 type storyOutput struct{ Filename, Subfolder, Type string }
 
-func submitStory(ctx context.Context, p Pair, g graph, ext string) (string, error) {
+func submitStory(ctx context.Context, p Pair, g graph, ext string, meter *renderMeter) (string, error) {
+	meter.begin(time.Now())
+	sid := random()
+	ids, closeEvents := watchRender(ctx, p, sid, g, meter)
+	defer closeEvents()
 	var id struct {
 		ID string `json:"prompt_id"`
 	}
-	if e := readStory(ctx, p, "/prompt", inputs{"prompt": g, "client_id": random()}, &id); e != nil {
+	if e := readStory(ctx, p, "/prompt", inputs{"prompt": g, "client_id": sid}, &id); e != nil {
 		return "", e
 	}
 	if !segment.MatchString(id.ID) {
 		return "", errors.New("Submission unconfirmed. Check Render studio.")
 	}
 
+	meter.stage("Waiting for Windows progress")
+	ids <- id.ID
 	// Read only the save node. Other nodes can emit arbitrary metadata.
 	for {
 		var h map[string]struct {
@@ -301,6 +327,7 @@ func submitStory(ctx context.Context, p Pair, g graph, ext string) (string, erro
 				json.Unmarshal(files[k], &list)
 				for _, f := range list {
 					if f.Type == "output" && strings.ReplaceAll(f.Subfolder, "\\", "/") == "RenderLink/Story" && segment.MatchString(f.Filename) && strings.HasSuffix(f.Filename, ext) {
+						meter.completeShot(time.Now())
 						return "RenderLink/Story/" + f.Filename, nil
 					}
 				}
@@ -413,6 +440,7 @@ func runStory(b *board, p Pair, a storyRequest) error {
 		for i, r := range a.References {
 			b.Status = fmt.Sprintf("Preparing reference %d of %d", i+1, len(a.References))
 			saveBoard(*b)
+			b.meter.stage(b.Status)
 			name, err := uploadReference(ctx, p, r.Photo, a.Wide, true)
 			if err != nil {
 				return err
@@ -420,7 +448,7 @@ func runStory(b *board, p Pair, a storyRequest) error {
 			a.References[i].file = name
 			a.References[i].Photo = nil
 		}
-		draft := board{photoOptions: a.photoOptions, Prompt: a.Text, Wide: a.Wide, Working: true}
+		draft := board{meter: b.meter, photoOptions: a.photoOptions, Prompt: a.Text, Wide: a.Wide, Working: true}
 		a.refs = a.References
 		count := 4
 		if a.Engine == "exact" {
@@ -433,7 +461,7 @@ func runStory(b *board, p Pair, a storyRequest) error {
 			if a.Engine != "exact" && a.Angles[i] != "" {
 				prompt = promptEdit(a.Angles[i], prompt)
 			}
-			file, e := submitStory(ctx, p, storyGraph(prompt, ref, 0, a.Wide, .25+.006*float64(a.Creativity), a.photoOptions), ".png")
+			file, e := submitStory(ctx, p, storyGraph(prompt, ref, 0, a.Wide, .25+.006*float64(a.Creativity), a.photoOptions), ".png", b.meter)
 			if e != nil {
 				return e
 			}
@@ -452,7 +480,7 @@ func runStory(b *board, p Pair, a storyRequest) error {
 		}
 		b.Status = fmt.Sprintf("Windows · Revising image %d", i+1)
 		saveBoard(*b)
-		file, e := submitStory(ctx, p, storyGraph(text, old.File, 0, b.Wide, a.Strength, a.photoOptions), ".png")
+		file, e := submitStory(ctx, p, storyGraph(text, old.File, 0, b.Wide, a.Strength, a.photoOptions), ".png", b.meter)
 		if e != nil {
 			return e
 		}
@@ -472,7 +500,7 @@ func runMovie(ctx context.Context, b *board, p Pair, a storyRequest) error {
 	}
 	tool := filepath.Join(filepath.Dir(exe), "StoryExport")
 	if _, e = os.Stat(tool); e != nil {
-		return errors.New("Use the packaged RC9 Mac app for MP4 export.")
+		return errors.New("Use the packaged RC10 Mac app for MP4 export.")
 	}
 	dest := movieDir()
 	if e = os.MkdirAll(dest, 0700); e != nil {
@@ -503,7 +531,7 @@ func runMovie(ctx context.Context, b *board, p Pair, a storyRequest) error {
 			b.Status += "   /   Mac · Preparing earlier shots"
 		}
 		saveBoard(*b)
-		file, e := submitStory(ctx, p, storyGraph(a.Text, b.Cards[i].File, a.Seconds, b.Wide, 1, a.photoOptions), ".mp4")
+		file, e := submitStory(ctx, p, storyGraph(a.Text, b.Cards[i].File, a.Seconds, b.Wide, 1, a.photoOptions), ".mp4", b.meter)
 		if e != nil {
 			return e
 		}
@@ -524,6 +552,7 @@ func runMovie(ctx context.Context, b *board, p Pair, a storyRequest) error {
 		}()
 	}
 	b.Status = "Mac · Finishing HD video…"
+	b.meter.stage("Mac · Preparing clips")
 	saveBoard(*b)
 	tasks.Wait()
 	select {
@@ -532,6 +561,7 @@ func runMovie(ctx context.Context, b *board, p Pair, a storyRequest) error {
 	default:
 	}
 	name := "Story-" + time.Now().Format("20060102-150405") + "-" + random()[:6] + ".mp4"
+	b.meter.stage("Mac · Joining clips")
 	tmp := filepath.Join(work, "complete.mp4")
 	if e := exec.CommandContext(ctx, tool, append([]string{"join", tmp}, clips...)...).Run(); e != nil {
 		return errors.New("Mac export failed. Original clips remain in Render studio.")

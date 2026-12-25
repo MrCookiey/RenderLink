@@ -142,7 +142,16 @@ fi
  assert 'Image 3 → Image 1' in p.inner_text('#shotOrder')
  p.fill('#motion','Slow tracking shot')
  p.click('#animate')
+ p.wait_for_selector('#videoMeter:visible')
+ p.wait_for_function("document.querySelector('#videoMeter').innerText.includes('Shot 1 of 2') && document.querySelector('#videoMeter').innerText.includes('rendering left')", timeout=12000)
+ assert 0 < p.eval_on_selector('#videoMeter progress','e=>e.value') < 50
+ p.click('[data-page=overview]')
+ p.click('#storyNav')
+ p.wait_for_function("document.querySelector('#videoMeter').innerText.includes('Shot 2 of 2')",timeout=12000)
  p.wait_for_selector('#reveal',timeout=30000)
+ assert p.eval_on_selector('#videoMeter progress','e=>e.value')==100
+ assert 'Total time' in p.inner_text('#videoMeter')
+ print('Live render step, ETA, navigation and saved MP4 progress passed')
  assert p.locator('#shotLinks a').count()==2 and not errors,errors
  out=next(Path('temp/Movies/RenderLink').glob('Story-*.mp4'))
  assert out.stat().st_size>0

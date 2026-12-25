@@ -1,13 +1,23 @@
-RenderLink 2.0 RC9   |   Windows 11 x64 + Apple Silicon Mac
+RenderLink 2.0 RC10   |   Windows 11 x64 + Apple Silicon Mac
 ============================================================
 Use both apps on a trusted home network. Each opens a local dashboard in your
 default browser. No Python, SSH, or terminal setup is needed. These builds
 have no verified publisher signature or Apple notarization. If blocked, keep
 your protections on and review or build the supplied source before use.
 
-STORYBOARD ON MAC (RC9)
-Quit both apps when idle. Replace the Windows executable and Mac app with
-the RC9 builds. Keep ComfyUI and your models. Wait for CUDA ONLINE.
+LIVE PROGRESS (RC10)
+If Windows already runs RC9, replace only the Mac app while idle.
+Generate video shows the shot, stage, approximate sequence progress and elapsed
+time below the button. After enough samples, the estimate covers the remaining
+Windows render across all selected shots. The Mac transfer and final export can
+add time. Leave both apps running. A slow stage can change the estimate.
+If live steps are unavailable, the bar advances at shot boundaries. Check
+Render studio for queued work before retrying. 100% means the file was saved.
+Generate 4 images and revisions also show progress under the image controls.
+
+STORYBOARD ON MAC (RC10)
+For older builds, quit both apps when idle and replace both with
+the RC10 builds. Keep ComfyUI and your models. Wait for CUDA ONLINE.
 1. Open Storyboard. Choose FLUX.2 Klein for a new scene, RealVisXL for
    restyling, or Animate my photo to approve a single crop directly.
    For Klein, start with two clear views of the same subject. Add up to six
@@ -93,7 +103,7 @@ WINDOWS FIRST
    to the Mac, ideally by USB. Treat it like a password.
 
 MAC
-Use RenderLink-Mac.zip and RenderLink-Windows.zip from v2.0.0-rc.9.
+Use RenderLink-Mac.zip and RenderLink-Windows.zip from v2.0.0-rc.10.
 If macOS reports damage, stop. Discard only the affected app. Keep your
 pairing file private and leave security settings unchanged. The Mac package
 workflow verifies the extracted app on Apple Silicon before publishing.

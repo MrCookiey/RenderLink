@@ -1,4 +1,4 @@
-# RenderLink 2.0.0-rc.9
+# RenderLink 2.0.0-rc.10
 
 Run ComfyUI on Windows 11 x64 and work from Apple Silicon over your trusted home network. Both dashboards run in the default browser. This is an unsigned release candidate. The Mac app has not been notarized.
 
@@ -8,7 +8,9 @@ Start with [setup and troubleshooting](START-HERE.txt). The [Reels Factory sourc
 
 With the PC showing CUDA ONLINE, open **Storyboard** on the Mac. Write a scene description, generate four stills, revise individual images, and approve your choices in shot order. Enter a separate motion prompt to animate only the approved stills.
 
-Update both apps to RC9. Keep existing ComfyUI models. Use a recent ComfyUI version with native FLUX.2 support. Review each model license and the proposed Windows folder before installing. The app verifies new downloads by SHA-256.
+RC10 adds live progress under each generation button. An existing RC9 Windows server works with this Mac update. Each job listens for its own ComfyUI events using the paired connection. Elapsed time includes setup. Approximate percentages weight the processing stages. Time remaining covers estimated Windows rendering across the sequence, first from sampling speed and then from completed shots. Transfer and final export can add time. Without live events, completion checks continue. The video reaches 100% after the final MP4 is saved. Switching dashboard pages preserves progress.
+
+For an older installation, update both apps. Keep existing ComfyUI models. Use a recent ComfyUI version with native FLUX.2 support. Review each model license and the proposed Windows folder before installing. The app verifies new downloads by SHA-256.
 
 - **FLUX.2 Klein 4B FP8** starts with an empty canvas. Add up to six different views of your subject. Set each image to Subject, Style, Environment or Composition. Inputs keep the full frame at up to 768 pixels on the long side, rounded to multiples of 16. Influence and creativity are text instructions. Similarity, lighting and camera angles can vary. The model uses the avoidance list as instructions in the positive prompt.
 - **RealVisXL** keeps RC8 single-photo image-to-image controls. **Animate my photo** copies the displayed center crop to one card for approval. A revision of that card uses RealVisXL. FLUX revisions use the selected still as a fresh reference. Save 2× PNG runs Lite2x on the Mac.
