@@ -37,7 +37,7 @@ jobs:
           if-no-files-found: error
   mac:
     if: github.ref == 'refs/heads/main'
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +54,7 @@ jobs:
           python -m pip install playwright==1.56.0 imageio-ffmpeg==0.6.0
           python -m playwright install chromium
           python tests/extension.py
-      - name: Build and seal the entire Apple Silicon app
+      - name: Build and seal the universal Mac app
         run: |
           set -eu
           sh build.sh
@@ -74,7 +74,7 @@ jobs:
           codesign --verify --strict --verbose=2 "$app"
           test -f unpacked/RenderLink-Bridge/manifest.json
           test -f unpacked/ReelsFactory/README.txt
-          test "$(uname -m)" = arm64
+          for tool in RenderLink RenderLinkCore StoryExport; do xcrun lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/$tool"; done
           helper="$app/Contents/MacOS/StoryExport"
           codesign --verify --strict "$helper"
           ff=$("$RUNNER_TEMP/bridge-test/bin/python" -c 'import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())')

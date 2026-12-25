@@ -110,7 +110,7 @@ MAC
 Use RenderLink-Mac.zip and RenderLink-Windows.zip from v2.0.0-rc.12.
 If macOS reports damage, stop. Discard only the affected app. Keep your
 pairing file private and leave security settings unchanged. The Mac package
-workflow verifies the extracted app on Apple Silicon before publishing.
+workflow verifies the extracted app on the build Mac before publishing.
 For a local build, extract the source on your Mac, install Go 1.26.5 and
 run sh build.sh in the source folder. Use Mac/RenderLink.app after the
 signature verification passes. Linux cross-builds need macOS packaging.

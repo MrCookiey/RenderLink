@@ -51,7 +51,7 @@ Model sources: [Klein](https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-
 
 ## Reproduce
 
-Use Go 1.26.5. On an Apple Silicon Mac with Xcode installed, run `sh build.sh` to test, vet, compile and sign the Mac bundle. On Windows 11 x64 with .NET 8 SDK and WebView2 Evergreen Runtime, run `./desktop/build.ps1` in PowerShell to package the desktop client with its engine and runtime. Linux builds from build.sh contain only the engines. The release workflow extracts and launches both packaged apps with `--smoke` before publishing. For race checks on Linux with a C compiler, run `go test -race -cover .` separately.
+Use Go 1.26.5. On a Mac with Xcode installed, run `sh build.sh` to test, vet, compile and sign the universal Mac bundle. On Windows 11 x64 with .NET 8 SDK and WebView2 Evergreen Runtime, run `./desktop/build.ps1` in PowerShell to package the desktop client with its engine and runtime. Linux builds from build.sh contain only the engines. The release workflow extracts and launches both packaged apps with `--smoke` before publishing. For race checks on Linux with a C compiler, run `go test -race -cover .` separately.
 
 For the simulated browser test use a disposable Linux environment, free loopback ports 8188, 8189 and 18443–18445, Python Playwright, FFmpeg and Chromium. Run `CHROMIUM=/path/to/chromium sh tests/browser.sh`. The harness uses loopback in place of a private PC address and simulated GPU responses.
 
