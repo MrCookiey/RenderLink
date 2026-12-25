@@ -44,7 +44,7 @@ func modelPath(raw, hash, cat string) (string, error) {
 			cat = f.folder
 		}
 	}
-	if !exists(root()) {
+	if !solo && !exists(root()) {
 		return "", errors.New("Choose a portable installation first.")
 	}
 	return filepath.Join(root(), "ComfyUI", "models", cat, filepath.Base(u.Path)), nil
@@ -85,7 +85,7 @@ func downloadModel(raw, hash, cat string) error {
 	return nil
 }
 func studio(w http.ResponseWriter, r *http.Request, cat, id string) {
-	if unavailable || (!host && !valid(current())) {
+	if unavailable || (!solo && !host && !valid(current())) {
 		http.Error(w, "Connect first", 409)
 		return
 	}
@@ -103,6 +103,10 @@ func studio(w http.ResponseWriter, r *http.Request, cat, id string) {
 		}
 		endpoint += "/" + cat
 	case "/gpu":
+		if solo {
+			io.WriteString(w, "[]")
+			return
+		}
 		if host {
 			gpu(w)
 			return

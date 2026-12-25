@@ -89,7 +89,11 @@ func sendBoard(w http.ResponseWriter, b board) {
 	}{b, colourLooks})
 }
 func storyControl(w http.ResponseWriter, r *http.Request, p Pair, a storyRequest) {
-	if host || !valid(p) || unavailable {
+	if solo && a.Action == "video" && (a.Quality != "compact" || a.Seconds > 2) {
+		http.Error(w, "Choose a one or two second 5B shot.", 400)
+		return
+	}
+	if host || (!solo && !valid(p)) || unavailable {
 		http.Error(w, "Open Storyboard on the paired Mac.", 409)
 		return
 	}
@@ -229,7 +233,7 @@ func storyControl(w http.ResponseWriter, r *http.Request, p Pair, a storyRequest
 		}
 		b.meter = newMeter(a.Action, count)
 		b.Working = true
-		b.Status = "Checking Windows models…"
+		b.Status = "Checking ComfyUI models…"
 		saveBoard(b)
 		go func() {
 			result := b
@@ -248,7 +252,7 @@ func storyControl(w http.ResponseWriter, r *http.Request, p Pair, a storyRequest
 	sendBoard(w, b)
 }
 
-// Requests go only to the pinned Windows PC. Never automatically retry a submission.
+// Requests go only to the selected local or pinned engine. Never automatically retry a submission.
 func storyHTTP(ctx context.Context, p Pair, route string, data any) (*http.Response, error) {
 	if current() != p {
 		return nil, errors.New("Pairing changed. Check Render studio before retrying.")
@@ -269,13 +273,15 @@ func storyHTTP(ctx context.Context, p Pair, route string, data any) (*http.Respo
 	if e != nil {
 		return nil, e
 	}
-	req.Header.Set("X-RenderLink", p.Token)
+	if !solo {
+		req.Header.Set("X-RenderLink", p.Token)
+	}
 	req.Header.Set("Content-Type", contentType)
 	c := client(p)
 	c.Timeout = 120 * time.Second
 	res, e := c.Do(req)
 	if e != nil {
-		return nil, errors.New("Connection lost. Check the Windows queue before retrying.")
+		return nil, errors.New("Connection lost. Check the ComfyUI queue before retrying.")
 	}
 	if res.StatusCode != 200 {
 		defer res.Body.Close()
@@ -311,7 +317,7 @@ func submitStory(ctx context.Context, p Pair, g graph, ext string, meter *render
 		return "", errors.New("Submission unconfirmed. Check Render studio.")
 	}
 
-	meter.stage("Waiting for Windows progress")
+	meter.stage("Waiting for ComfyUI progress")
 	ids <- id.ID
 	// Read only the save node. Other nodes can emit arbitrary metadata.
 	for {
@@ -326,7 +332,7 @@ func submitStory(ctx context.Context, p Pair, g graph, ext string, meter *render
 		}
 		if item, ok := h[id.ID]; ok {
 			if item.Status.State == "error" {
-				return "", errors.New("Windows failed job " + id.ID + ". See ComfyUI history. Try a shorter shot if memory ran out.")
+				return "", errors.New("ComfyUI failed job " + id.ID + ". See ComfyUI history. Try a shorter shot if memory ran out.")
 			}
 			var files map[string]json.RawMessage
 			json.Unmarshal(item.Outputs["31"], &files)
@@ -340,7 +346,7 @@ func submitStory(ctx context.Context, p Pair, g graph, ext string, meter *render
 					}
 				}
 			}
-			return "", errors.New("No saved " + ext + " in Windows history for " + id.ID)
+			return "", errors.New("No saved " + ext + " in ComfyUI history for " + id.ID)
 		}
 		select {
 		case <-ctx.Done():
@@ -351,6 +357,9 @@ func submitStory(ctx context.Context, p Pair, g graph, ext string, meter *render
 }
 func movieDir() string {
 	home, _ := os.UserHomeDir()
+	if solo {
+		return filepath.Join(home, "Movies", "RenderLink Solo")
+	}
 	return filepath.Join(home, "Movies", "RenderLink")
 }
 func copyShot(ctx context.Context, p Pair, file, dst string) error {
@@ -366,7 +375,7 @@ func copyShot(ctx context.Context, p Pair, file, dst string) error {
 	n, e := io.Copy(f, io.LimitReader(r.Body, 512<<20))
 	closeErr := f.Close()
 	if e != nil || closeErr != nil || n <= 0 || n >= 512<<20 || r.ContentLength >= 0 && r.ContentLength != n {
-		return errors.New("Incomplete clip. Original saved on Windows.")
+		return errors.New("Incomplete clip. Original saved on ComfyUI.")
 	}
 	return nil
 }
@@ -400,7 +409,7 @@ func runStory(b *board, p Pair, a storyRequest) error {
 			return err
 		}
 		if len(info[name]) == 0 {
-			return fmt.Errorf("Windows ComfyUI lacks %s. Update ComfyUI and restart it, or select another preset.", name)
+			return fmt.Errorf("ComfyUI lacks %s. Update ComfyUI and restart it, or select another preset.", name)
 		}
 	}
 	models := modelsFor(a)
@@ -436,7 +445,7 @@ func runStory(b *board, p Pair, a storyRequest) error {
 		}
 	}
 	if len(b.Missing) > 0 {
-		return errors.New("Missing models on Windows. Review the downloads, then retry.")
+		return errors.New("Missing models on ComfyUI. Review the downloads, then retry.")
 	}
 	switch a.Action {
 	case "generate":
@@ -466,7 +475,7 @@ func runStory(b *board, p Pair, a storyRequest) error {
 			count = 1
 		}
 		for i := 0; i < count; i++ {
-			b.Status = fmt.Sprintf("Windows · Preparing image %d of %d", i+1, count)
+			b.Status = fmt.Sprintf("ComfyUI · Preparing image %d of %d", i+1, count)
 			saveBoard(*b)
 			prompt := a.Text
 			if a.Engine != "exact" && a.Angles[i] != "" {
@@ -489,7 +498,7 @@ func runStory(b *board, p Pair, a storyRequest) error {
 			a.Creativity = int(a.Strength * 100)
 			text = promptEdit(text, "Revise the supplied photograph. Keep unchanged details consistent.")
 		}
-		b.Status = fmt.Sprintf("Windows · Revising image %d", i+1)
+		b.Status = fmt.Sprintf("ComfyUI · Revising image %d", i+1)
 		saveBoard(*b)
 		file, e := submitStory(ctx, p, storyGraph(text, old.File, 0, b.Wide, a.Strength, a.photoOptions), ".png", b.meter)
 		if e != nil {
@@ -511,7 +520,7 @@ func runMovie(ctx context.Context, b *board, p Pair, a storyRequest) error {
 	}
 	tool := filepath.Join(filepath.Dir(exe), "StoryExport")
 	if _, e = os.Stat(tool); e != nil {
-		return errors.New("Use the packaged RC11 Mac app for MP4 export.")
+		return errors.New("Use the packaged Mac app for MP4 export.")
 	}
 	dest := movieDir()
 	if e = os.MkdirAll(dest, 0700); e != nil {
@@ -537,7 +546,7 @@ func runMovie(ctx context.Context, b *board, p Pair, a storyRequest) error {
 			return err
 		default:
 		}
-		b.Status = fmt.Sprintf("Windows · Rendering shot %d of %d", j+1, len(b.Order))
+		b.Status = fmt.Sprintf("ComfyUI · Rendering shot %d of %d", j+1, len(b.Order))
 		if j > 0 {
 			b.Status += "   /   Mac · Preparing earlier shots"
 		}
@@ -581,7 +590,7 @@ func runMovie(ctx context.Context, b *board, p Pair, a storyRequest) error {
 		return e
 	}
 	b.Final = name
-	b.Status = "Saved in Movies / RenderLink / " + name
+	b.Status = "Saved in Movies / " + filepath.Base(dest) + " / " + name
 	return nil
 }
 

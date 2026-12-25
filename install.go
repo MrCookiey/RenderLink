@@ -19,6 +19,9 @@ func base() string {
 	return filepath.Join(d, "RenderLink", "ComfyUI_windows_portable")
 }
 func root() string {
+	if solo {
+		return dir
+	}
 	if !host {
 		return ""
 	}

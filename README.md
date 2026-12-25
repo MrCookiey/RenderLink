@@ -1,5 +1,7 @@
 # RenderLink 2.0.0-rc.12
 
+[Standalone Apple silicon edition and setup](SOLO.md)
+
 Run ComfyUI on Windows 11 x64 and work from Apple Silicon over your trusted home network. Launch **RenderLink.exe** from the fully extracted Windows folder, then **RenderLink.app** on the Mac. Each desktop window starts its own Go engine. The interface uses WinForms with WebView2 on Windows and AppKit with WKWebView on macOS. No browser tab or hosted service is required. Open ComfyUI and local previews use secondary windows. Windows is unsigned. The Mac uses ad hoc signing without notarization.
 
 Wait for renders to finish and quit any older version before updating. Keep your existing model folders and pairing settings. Windows may ask about the new RenderLinkCore.exe firewall identity. Use private networks only. Minimize the main window to keep the connection active. Closing it requests a safe shutdown. Only the optional model-link extension uses a browser receiver at http://127.0.0.1:18444/. Review suggested links in the app.

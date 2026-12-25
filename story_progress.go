@@ -30,7 +30,7 @@ type renderMeter struct {
 }
 
 func newMeter(action string, count int) *renderMeter {
-	return &renderMeter{start: time.Now(), view: renderProgress{Action: action, Total: count, Stage: "Checking Windows models", Remaining: -1}}
+	return &renderMeter{start: time.Now(), view: renderProgress{Action: action, Total: count, Stage: "Checking ComfyUI models", Remaining: -1}}
 }
 func (m *renderMeter) begin(now time.Time) {
 	m.mu.Lock()
@@ -39,7 +39,7 @@ func (m *renderMeter) begin(now time.Time) {
 	m.shot = now
 	m.first = time.Time{}
 	m.fraction = 0
-	m.view.Stage = "Submitting to Windows"
+	m.view.Stage = "Submitting to ComfyUI"
 }
 func (m *renderMeter) stage(s string) {
 	m.mu.Lock()
@@ -195,7 +195,9 @@ func watchRender(ctx context.Context, p Pair, sid string, g graph, m *renderMete
 	key := make([]byte, 16)
 	rand.Read(key)
 	nonce := base64.StdEncoding.EncodeToString(key)
-	req.Header.Set("X-RenderLink", p.Token)
+	if !solo {
+		req.Header.Set("X-RenderLink", p.Token)
+	}
 	req.Header.Set("Connection", "Upgrade")
 	req.Header.Set("Upgrade", "websocket")
 	req.Header.Set("Sec-WebSocket-Key", nonce)

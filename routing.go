@@ -114,7 +114,7 @@ func remoteHash(addr string) (string, error) {
 			}
 		}
 	}
-	return "", errors.New("No public SHA-256 available. Check the link or use the Windows manual form")
+	return "", errors.New("No public SHA-256 available. Check the link or use a supported model")
 }
 
 var transferMessage string
@@ -172,7 +172,7 @@ func transferPC(w http.ResponseWriter, items []modelRequest) {
 			}
 			return nil
 		}) {
-			http.Error(w, "Windows is busy. Retry after the current download.", 409)
+			http.Error(w, "The engine is busy. Retry after the current download.", 409)
 			return
 		}
 	}
@@ -185,7 +185,7 @@ func transferPC(w http.ResponseWriter, items []modelRequest) {
 	json.NewEncoder(w).Encode(map[string]any{"busy": busy || stopping, "message": msg})
 }
 func transferControl(w http.ResponseWriter, r *http.Request, p Pair, items []modelRequest) {
-	if host {
+	if host || solo {
 		transferPC(w, items)
 		return
 	}

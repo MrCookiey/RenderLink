@@ -62,7 +62,7 @@ func uploadPixels(ctx context.Context, p Pair, img image.Image) (string, error) 
 		return "", err
 	}
 	if result.Name != name || result.Subfolder != "" || result.Type != "input" {
-		return "", errors.New("Windows did not confirm the reference file.")
+		return "", errors.New("ComfyUI did not confirm the reference file.")
 	}
 	return name, nil
 }
@@ -161,11 +161,11 @@ func storyPixels(ctx context.Context, p Pair, file string) (image.Image, error) 
 	raw, err := io.ReadAll(io.LimitReader(res.Body, 12<<20))
 	cfg, e := png.DecodeConfig(bytes.NewReader(raw))
 	if err != nil || e != nil || cfg.Width > 1344 || cfg.Height > 1344 || cfg.Width*cfg.Height > 768*1344 {
-		return nil, errors.New("Expected a storyboard PNG on Windows.")
+		return nil, errors.New("Expected a storyboard PNG on ComfyUI.")
 	}
 	img, e := png.Decode(bytes.NewReader(raw))
 	if e != nil {
-		return nil, errors.New("Incomplete PNG on Windows.")
+		return nil, errors.New("Incomplete PNG on ComfyUI.")
 	}
 	return img, nil
 }

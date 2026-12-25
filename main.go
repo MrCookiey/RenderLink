@@ -56,6 +56,9 @@ func valid(p Pair) bool {
 	return true
 }
 func ips() []string {
+	if solo {
+		return nil
+	}
 	var a []string
 	aa, _ := net.InterfaceAddrs()
 	for _, v := range aa {
@@ -111,7 +114,12 @@ func transport(p Pair) *http.Transport {
 			return errors.New("PC key changed. Check the address or import a fresh pairing file.")
 		}}}
 }
-func endpoint(p Pair) string { return "https://" + p.IP + ":18443" }
+func endpoint(p Pair) string {
+	if solo {
+		return local
+	}
+	return "https://" + p.IP + ":18443"
+}
 func proxy(to string, p Pair) *httputil.ReverseProxy {
 	u, _ := url.Parse(to)
 	rp := &httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
@@ -196,7 +204,7 @@ func client(p Pair) *http.Client {
 func status(p Pair) (string, bool) {
 	addr := local
 	c := &http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	if !host {
+	if !host && !solo {
 		if !valid(p) {
 			return "Waiting for a pairing file", false
 		}
@@ -204,7 +212,7 @@ func status(p Pair) (string, bool) {
 		c.Transport = pooled(p)
 	}
 	req, _ := http.NewRequest("GET", addr+"/system_stats", nil)
-	if !host {
+	if !host && !solo {
 		req.Header.Set("X-RenderLink", p.Token)
 	}
 	res, e := c.Do(req)
@@ -217,6 +225,7 @@ func status(p Pair) (string, bool) {
 	}
 	var v struct {
 		Devices []struct {
+			Type       string
 			Name       string
 			Vram_total int64
 		}
@@ -225,9 +234,18 @@ func status(p Pair) (string, bool) {
 		return "Unexpected service on port 8188", false
 	}
 	for _, d := range v.Devices {
+		if solo {
+			if strings.EqualFold(d.Type, "mps") || strings.Contains(strings.ToLower(d.Name), "mps") {
+				return fmt.Sprintf("Apple Metal · %.1f GiB unified memory", float64(d.Vram_total)/(1<<30)), true
+			}
+			continue
+		}
 		if strings.Contains(strings.ToLower(d.Name), "cuda") {
 			return fmt.Sprintf("%s  ·  %.1f GiB", d.Name, float64(d.Vram_total)/(1<<30)), true
 		}
+	}
+	if solo {
+		return "Metal unavailable. Check macOS and PyTorch.", false
 	}
 	return "ComfyUI responded without a CUDA device", false
 }
@@ -258,11 +276,28 @@ func control(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Local access only", 403)
 		return
 	}
+	if solo {
+		switch r.URL.Path {
+		case "/", "/state", "/quit", "/solo-start":
+		case "/queue", "/system_stats", "/history", "/models", "/gpu", "/remove", "/interrupt", "/story", "/transfer":
+			if !soloRunning() {
+				http.Error(w, "Start the local engine first.", 409)
+				return
+			}
+		default:
+			http.NotFound(w, r)
+			return
+		}
+	}
 	if r.Method == "GET" && r.URL.Path == "/" {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if secret != "" && subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Control")), []byte(secret)) == 1 {
 			io.WriteString(w, strings.Replace(page, "/*desktop-key*/''", "'"+secret+"'", 1))
 		} else {
+			if solo {
+				http.NotFound(w, r)
+				return
+			}
 			io.WriteString(w, linkReceiver)
 		}
 		return
@@ -314,18 +349,31 @@ func control(w http.ResponseWriter, r *http.Request) {
 		default:
 			io.WriteString(w, "[]")
 		}
+	case "/solo-start":
+		if !solo {
+			http.NotFound(w, r)
+			return
+		}
+		if !job(launchSolo) {
+			http.Error(w, "Already busy", 409)
+		}
 	case "/state":
 		mu.Lock()
 		n, b := note, busy
 		mu.Unlock()
 		s, ok := "Connection unavailable", false
-		if !unavailable {
+		if solo && !soloRunning() {
+			s = "Set up the engine on this Mac."
+		} else if !unavailable {
 			s, ok = status(p)
-			if !host && !ok && valid(p) {
+			if solo && !ok && strings.HasPrefix(s, "Get ") {
+				s = "Starting local engine…"
+			}
+			if !solo && !host && !ok && valid(p) {
 				reconnect(p)
 			}
 		}
-		json.NewEncoder(w).Encode(map[string]any{"host": host, "ips": ips(), "ip": p.IP, "busy": b, "note": n, "device": s, "ok": ok, "paired": valid(p), "folder": root()})
+		json.NewEncoder(w).Encode(map[string]any{"installed": solo && installedSolo(), "running": solo && soloRunning(), "host": host, "ips": ips(), "ip": p.IP, "busy": b, "note": n, "device": s, "ok": ok, "paired": valid(p), "folder": root()})
 	case "/pair":
 		if host {
 			p.IP = a.IP
@@ -356,7 +404,7 @@ func control(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Wait for the storyboard job to finish.", 409)
 			return
 		}
-		quit(w, a.Leave)
+		quit(w, a.Leave && !solo)
 	default:
 		http.NotFound(w, r)
 	}
@@ -406,6 +454,11 @@ func main() {
 	}
 	must(e)
 	dir = filepath.Join(d, "RenderLink")
+	solo = edition == "solo"
+	if solo {
+		dir += " Solo"
+		configureSolo()
+	}
 	must(os.MkdirAll(dir, 0700))
 	ui = "127.0.0.1:18444"
 	l, e := net.Listen("tcp4", ui)
@@ -415,29 +468,43 @@ func main() {
 	}
 	secret = random()
 	_ = os.Remove(path("session"))
-	cert := setup()
-	addr := gateway
-	handler := serveMac
-	if host {
-		addr = "0.0.0.0:18443"
-		handler = servePC
-	}
-	ln, e := net.Listen("tcp4", addr)
-	if e != nil {
-		unavailable = true
-		message("Port busy: " + addr + ". Quit, close the conflicting app and reopen RenderLink.")
-	} else {
-		ln = tracker{ln}
-		if host {
-			ln = tls.NewListener(ln, &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS13})
+	if solo {
+		if installedSolo() {
+			job(launchSolo)
 		}
-		go (&http.Server{Handler: http.HandlerFunc(handler), ReadHeaderTimeout: 10 * time.Second}).Serve(ln)
-		if host && exists(root()) {
-			job(func() error { return start(root()) })
+	} else {
+		cert := setup()
+		addr := gateway
+		handler := serveMac
+		if host {
+			addr = "0.0.0.0:18443"
+			handler = servePC
+		}
+		ln, e := net.Listen("tcp4", addr)
+		if e != nil {
+			unavailable = true
+			message("Port busy: " + addr + ". Quit, close the conflicting app and reopen RenderLink.")
+		} else {
+			ln = tracker{ln}
+			if host {
+				ln = tls.NewListener(ln, &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS13})
+			}
+			go (&http.Server{Handler: http.HandlerFunc(handler), ReadHeaderTimeout: 10 * time.Second}).Serve(ln)
+			if host && exists(root()) {
+				job(func() error { return start(root()) })
+			}
 		}
 	}
 	// Only the parent reads this pipe. No credential in process arguments, URLs or browser history.
 	fmt.Println(secret)
 	go func() { _, _ = io.Copy(io.Discard, os.Stdin); _ = l.Close() }()
 	http.Serve(l, http.HandlerFunc(control))
+	if solo {
+		mu.Lock()
+		stopping = true
+		if child != nil {
+			_ = child.Process.Kill()
+		}
+		mu.Unlock()
+	}
 }

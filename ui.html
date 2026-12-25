@@ -160,6 +160,13 @@ button.primary,.btn.primary,#go{color:var(--on)}nav .active,button.selected,#car
 <div id=outputs hidden class=split><section><div class="row spread"><h2>Preview</h2><a id=external hidden target=_blank rel=noreferrer>Open file ↗</a></div><div id=screen class=stage>Select a completed output</div><p id=fileName></p></section><section><h2>Recent outputs</h2><p>From ComfyUI on Windows</p><div id=recent>Loading…</div></section></div>
 <div id=studio hidden><section><div class="row spread"><h2>Render queue</h2><button id=interrupt>Interrupt current</button></div><p id=counts></p><div id=jobs></div></section></div>
 <div id=connect hidden>
+<section id=soloPanel hidden>
+<small>RENDERLINK SOLO　/　APPLE SILICON</small>
+<h2>Render on this Mac</h2>
+<p id=soloHelp>Install a private Python environment and PyTorch. Keep this window open while setup downloads several GB. Choose model downloads separately in Storyboard.</p>
+<button id=soloStart class=primary>Install &amp; start</button>
+<p>Models, inputs and outputs stay under ~/Library/Application Support/RenderLink Solo/ComfyUI. Close other instances of ComfyUI before starting.</p>
+</section>
 <div id=win hidden>
 <section><h2>01　Start the engine</h2><p>Install ComfyUI Portable for NVIDIA or use your own copy. Keep this PC awake while rendering.</p>
 <div class=row><button id=install class=primary>Install & start</button><button id=start>Start existing copy</button></div>
@@ -184,10 +191,19 @@ button.primary,.btn.primary,#go{color:var(--on)}nav .active,button.selected,#car
 <label>SHA-256<input id=hash maxlength=64></label><button id=download>Download and verify</button></details></section>
 </div></main>
 <script>
+const solo=/*solo*/false;
 const $=s=>document.getElementById(s),sec=/*desktop-key*/'';
 async function call(action,data={}){
  const res=await fetch('/'+action,{method:'POST',headers:{'X-Control':sec},body:JSON.stringify(data)})
  if(!res.ok)throw Error(await res.text());return await res.text()
+}
+if(solo){
+ $('soloPanel').hidden=false
+ $('soloStart').onclick=()=>{ $('soloStart').disabled=true;act('solo-start') }
+ $('forget').hidden=true
+ $('wanDownload').closest('section').hidden=true
+ $('quality').replaceChildren(new Option('Wan 2.2 · 5B · 24 fps','compact'))
+ $('clipLength').replaceChildren(new Option('1s per shot · Test','1'),new Option('2s per shot','2'))
 }
 let scanned=false,first=true,closed=false,serial=0;
 let page='connect',last,points=[],selected=''
@@ -266,10 +282,10 @@ async function refresh(){
  if(!last||(!last.ok&&s.ok&&page==='connect'))page=s.ok?'overview':'connect'
  if(!s.ok||s.ip!==last?.ip){points=[];clearPreview()}
  if(page==='story'&&!last?.ok&&s.ok)storyAction()
- last=s;layout();document.documentElement.dataset.ready="yes";if(!$("models").hidden){wanCheck();if(routeWatch)transfer()}
+ last=s;layout();document.documentElement.dataset.ready="yes";if(!$("models").hidden){if(!solo)wanCheck();if(routeWatch)transfer()}
  $('library').hidden=!s.host&&!s.ok;$('modelForm').hidden=!s.host;$('download').disabled=s.busy
  if(s.ok){monitor(id);if(!scanned){scan();scanned=true}}else{scanned=false;$('inventory').textContent='Start ComfyUI to see installed models.'}
- $('win').hidden=!s.host;$('mac').hidden=s.host;
+ $('win').hidden=!s.host;$('mac').hidden=s.host||solo;
  $('role').textContent=s.host?'WINDOWS  /  GPU SERVER':'MAC  /  '+(s.ip||'CLIENT')
  $('title').textContent=page==='story'?'Storyboard':page==='outputs'?'Render studio':page==='models'?'Model library':page==='connect'&&s.ok?'Connection':s.ok?'Ready to render':s.busy?'Setting up…':s.host?'Set up your PC':s.paired?'Waiting for your PC':'Connect your Mac'
  $('device').textContent=s.device.startsWith('Get ')&&!s.device.includes('key changed')?(s.host?'Waiting for ComfyUI on port 8188':'Check that the PC is awake, RenderLink is running and the home network allows the connection.'):s.device;$('note').textContent=s.note;
@@ -280,7 +296,16 @@ async function refresh(){
  $('import').className=s.paired?'':'primary'
  $('pairtitle').textContent=s.paired?'Windows connection':'Pair with Windows'
  $('guide').textContent=s.paired?'Local API  •  http://127.0.0.1:8188  —  Keep both apps running.':'Open the pairing file from your PC to connect securely.'
- if(first){$('folder').value=s.folder;$('ip').value=s.ip;first=false}
+ if(solo){
+ $('role').textContent='SOLO  /  THIS MAC'
+ $('badge').textContent=s.ok?'● METAL ONLINE':s.busy?'SETTING UP':s.running?'STARTING':'STANDBY'
+ $('device').textContent=s.device
+ if(page==='connect')$('title').textContent='Local engine'
+ $('soloStart').disabled=s.busy||s.running
+ $('soloStart').textContent=s.running?(s.ok?'Running on Mac':'Starting…'):s.busy?'Setting up…':s.installed?'Start engine':'Install & start'
+ if(s.installed)$('soloHelp').textContent=s.ok?'Open Storyboard to create a scene or animate a photo.':'Your engine is installed. It starts automatically when you open Solo.'
+}
+if(first){$('folder').value=s.folder;$('ip').value=s.ip;first=false}
  let list=s.ips||[];if(list.join()!=Array.from($('ips').options,o=>o.value).join())$('ips').replaceChildren(...list.map(ip=>new Option(ip,ip)))
  $('export').disabled=!list.length
  }catch(e){if(!closed){$('note').textContent='Dashboard unavailable. Reopen RenderLink. '+e.message;$('badge').textContent='OFFLINE';$('badge').className='pill';$('open').hidden=true;$('title').textContent='Connection lost';if(last)last.ok=false;clearPreview();points=[];layout()}}
@@ -585,7 +610,7 @@ setInterval(()=>{
 function showBoard(data){
  if(!board){$('idea').value=data.Prompt;$('motion').value=data.Motion;$('aspect').value=data.Wide?'wide':'tall'
   if(data.Engine)$('engine').value=data.Engine
-  if(data.Quality)$('quality').value=data.Quality
+  if(!solo&&data.Quality)$('quality').value=data.Quality
   if(data.Grade)$('grade').value=data.Grade
   qualityHelp();framePhoto()
   if(data.Prompt&&data.Angles?.every(v=>views.some(option=>option[1]===v))&&(data.Angles.some(Boolean)||data.Negative||data.Creativity)){
@@ -689,7 +714,7 @@ function reviewModels(values){
     return u.origin+u.pathname.replace('/blob/','/resolve/')
   }))]
   if(!urls.length||urls.length>16||urls.join('').length>6500)throw Error()
-  const known={"flux-2-klein-4b-fp8.safetensors":"diffusion_models","qwen_3_4b.safetensors":"text_encoders","flux2-vae.safetensors":"vae","rife_v4.26.safetensors":"frame_interpolation","wan2.2_vae.safetensors":"vae","wan2.2_ti2v_5B_fp16.safetensors":"diffusion_models","RealESRGAN_x2plus.safetensors":"upscale_models",'RealVisXL_V5.0_fp16.safetensors':'checkpoints','wan2.1_t2v_1.3B_fp16.safetensors':'diffusion_models','umt5_xxl_fp8_e4m3fn_scaled.safetensors':'text_encoders','wan_2.1_vae.safetensors':'vae'}
+  const known={"flux-2-klein-4b.safetensors":"diffusion_models","umt5_xxl_fp16.safetensors":"text_encoders","flux-2-klein-4b-fp8.safetensors":"diffusion_models","qwen_3_4b.safetensors":"text_encoders","flux2-vae.safetensors":"vae","rife_v4.26.safetensors":"frame_interpolation","wan2.2_vae.safetensors":"vae","wan2.2_ti2v_5B_fp16.safetensors":"diffusion_models","RealESRGAN_x2plus.safetensors":"upscale_models",'RealVisXL_V5.0_fp16.safetensors':'checkpoints','wan2.1_t2v_1.3B_fp16.safetensors':'diffusion_models','umt5_xxl_fp8_e4m3fn_scaled.safetensors':'text_encoders','wan_2.1_vae.safetensors':'vae'}
   for(const link of urls){
     const path=new URL(link).pathname.split('/'),name=path.at(-1)
     const category=$('category').cloneNode(true)
@@ -712,7 +737,7 @@ $('modelLinks').oninput=()=>{$('routeList').replaceChildren();pendingModels=[];$
 // Extension suggestions never initiate downloads or overwrite the current work.
 let incoming=[]
 setInterval(async()=>{
- if(!last?.ok||last.host||closed||incoming.length)return
+ if(solo||!last?.ok||last.host||closed||incoming.length)return
  try{
   incoming=JSON.parse(await call('inbox'))
   $('suggested').hidden=!incoming.length
@@ -773,14 +798,14 @@ async function monitor(id){
  let t=performance.now(),ms
  const [stats,q,g,h]=await Promise.all([read('system_stats').then(v=>{ms=Math.round(performance.now()-t);return v}),read('queue'),read('gpu'),page==='outputs'?read('history'):null])
  if(id!==serial||closed)return
- const d=stats?.devices?.find(x=>x.name?.toLowerCase().includes('cuda'))
+ const d=stats?.devices?.find(x=>solo?[x.type,x.name].some(v=>v?.toLowerCase().includes('mps')):x.name?.toLowerCase().includes('cuda'))
  points.push([Date.now(),parseFloat(g?.[0]),d?.vram_total&&d?.vram_free!=null?100*(1-d.vram_free/d.vram_total):NaN])
  points=points.filter(x=>Date.now()-x[0]<=180000).slice(-120);draw()
  $('metrics').replaceChildren()
  function metric(k,v){const a=node('article','');a.append(node('small',k),node('strong',v));$('metrics').append(a)}
  const unit=(x,u)=>Number.isFinite(parseFloat(x))?Math.round(parseFloat(x))+u:'—'
- metric('VRAM USED',d?.vram_free!=null?((d.vram_total-d.vram_free)/2**30).toFixed(1)+' GiB':'—')
- metric('GPU LOAD',unit(g?.[0],'%'));metric('TEMP',unit(g?.[1],' °C'));metric('POWER',unit(g?.[2],' W'));metric('API RESPONSE',stats?ms+' ms':'—')
+ metric(solo?'MEMORY USED':'VRAM USED',d?.vram_free!=null?((d.vram_total-d.vram_free)/2**30).toFixed(1)+' GiB':'—')
+ if(solo){metric('ENGINE','Metal');metric('RUNNING',q?.queue_running?.length??'—');metric('WAITING',q?.queue_pending?.length??'—')}else{metric('GPU LOAD',unit(g?.[0],'%'));metric('TEMP',unit(g?.[1],' °C'));metric('POWER',unit(g?.[2],' W'))}metric('API RESPONSE',stats?ms+' ms':'—')
  let running=q?.queue_running||[],pending=q?.queue_pending||[]
  $('counts').textContent=q?running.length+' running  /  '+pending.length+' waiting':'Queue unavailable'
  $('interrupt').disabled=!running.length;$('jobs').replaceChildren()
@@ -808,7 +833,7 @@ async function monitor(id){
 $('quit').onclick=async()=>{
  if(board?.Working){alert('Wait for the storyboard job to finish.');return}
  if(!confirm('Quit RenderLink? A managed ComfyUI will stop if idle.'))return
- try{try{await call('quit')}catch(e){if(!confirm(e.message+' Quit the bridge only and leave ComfyUI running?'))return;await call('quit',{Leave:true})}
+ try{try{await call('quit')}catch(e){if(solo)throw e;if(!confirm(e.message+' Quit the bridge only and leave ComfyUI running?'))return;await call('quit',{Leave:true})}
  closed=true;document.body.innerHTML='<h1>RenderLink stopped</h1>Closing the desktop window…'}catch(e){alert(e.message)}
 }
 window.addEventListener('resize',draw)
