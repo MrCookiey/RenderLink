@@ -78,3 +78,51 @@ func TestLite2x(t *testing.T) {
 		}
 	}
 }
+
+func TestReferenceConditioning(t *testing.T) {
+	a := storyRequest{Action: "generate", photoOptions: photoOptions{Engine: "klein"}}
+	for i := range 6 {
+		r := reference{Role: "subject", Influence: "balanced", Photo: []byte{1}, file: "test.png"}
+		if i == 1 {
+			r.Role = "style"
+		}
+		a.References = append(a.References, r)
+	}
+	if !validOptions(a) || len(modelsFor(a)) != 3 {
+		t.Fatal("references rejected")
+	}
+	g := kleinGraph("New scene", false, a.References, a.photoOptions, 42)
+	if g["8"]["class_type"] != "EmptyFlux2LatentImage" || g["1052"]["class_type"] != "ReferenceLatent" || !strings.Contains(g["4"]["inputs"].(inputs)["text"].(string), "palette") {
+		t.Fatal("references not applied")
+	}
+	a.References = append(a.References, a.References[0])
+	if validOptions(a) {
+		t.Fatal("too many references")
+	}
+	a.References = a.References[:1]
+	a.References[0].Role = "invalid"
+	if validOptions(a) {
+		t.Fatal("unexpected role")
+	}
+	if len(exactGraph("photo.png")) != 2 {
+		t.Fatal("exact photo should bypass generation")
+	}
+}
+func TestVideoPresets(t *testing.T) {
+	for _, v := range []struct {
+		q                    string
+		w, fps, steps, files int
+	}{{"draft", 480, 16, 4, 6}, {"cinematic", 720, 16, 20, 4}, {"compact", 704, 24, 20, 3}, {"ultra", 720, 32, 20, 6}} {
+		o := photoOptions{Quality: v.q}
+		g := storyGraph("Move", "RenderLink/Story/a.png", 1, false, 1, o)
+		if len(modelsFor(storyRequest{Action: "video", photoOptions: o})) != v.files || g["8"]["inputs"].(inputs)["width"] != v.w || g["32"]["inputs"].(inputs)["fps"] != v.fps || g["13"]["inputs"].(inputs)["steps"] != v.steps {
+			t.Fatal(v.q)
+		}
+		if (v.q == "draft") != (g["11"] != nil) {
+			t.Fatal("wrong LoRA", v.q)
+		}
+		if v.q == "ultra" && (g["44"]["class_type"] != "FrameInterpolate" || g["42"]["inputs"].(inputs)["height"] != 1920) {
+			t.Fatal("ultra processing")
+		}
+	}
+}

@@ -30,7 +30,7 @@ func gpu(w http.ResponseWriter) {
 	json.NewEncoder(w).Encode(strings.Split(strings.TrimSpace(string(out)), ", "))
 }
 
-var categories = map[string]bool{"checkpoints": true, "diffusion_models": true, "vae": true, "loras": true, "text_encoders": true}
+var categories = map[string]bool{"frame_interpolation": true, "upscale_models": true, "checkpoints": true, "diffusion_models": true, "vae": true, "loras": true, "text_encoders": true}
 var filename = regexp.MustCompile("^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*[.]safetensors$")
 
 func modelPath(raw, hash, cat string) (string, error) {

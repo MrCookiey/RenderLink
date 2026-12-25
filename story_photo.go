@@ -24,10 +24,19 @@ type photoForm struct {
 }
 
 func uploadPhoto(ctx context.Context, p Pair, data []byte, wide bool) (string, error) {
+	return uploadReference(ctx, p, data, wide, false)
+}
+func uploadReference(ctx context.Context, p Pair, data []byte, wide, flexible bool) (string, error) {
 	cfg, err := png.DecodeConfig(bytes.NewReader(data))
 	w, h := 768, 1344
 	if wide {
 		w, h = h, w
+	}
+	if flexible {
+		w, h = cfg.Width, cfg.Height
+		if w < 16 || h < 16 || w > 1024 || h > 1024 || w%16 != 0 || h%16 != 0 {
+			return "", errors.New("Invalid reference dimensions.")
+		}
 	}
 	if err != nil || cfg.Width != w || cfg.Height != h {
 		return "", errors.New("Check the reference photo crop.")

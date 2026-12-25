@@ -31,6 +31,7 @@ type board struct {
 type storyRequest struct {
 	photoOptions
 	Photo          []byte
+	References     []reference
 	Action, Text   string
 	Index, Seconds int
 	Wide           bool
@@ -109,6 +110,10 @@ func storyControl(w http.ResponseWriter, r *http.Request, p Pair, a storyRequest
 		fail("Shorten your prompt.")
 		return
 	}
+	if !validOptions(a) {
+		fail("Check the engine, reference photos and video preset.")
+		return
+	}
 	if len(a.Negative) > 2400 || a.Creativity < 0 || a.Creativity > 100 {
 		fail("Check negative prompt and creativity.")
 		return
@@ -120,6 +125,10 @@ func storyControl(w http.ResponseWriter, r *http.Request, p Pair, a storyRequest
 		}
 	}
 	switch a.Action {
+	case "enhance":
+		storyLock.Unlock()
+		enhancePrompt(w, r, a.Text)
+		return
 	case "upscale":
 		storyLock.Unlock()
 		exportPhoto(w, r, p, b.Cards[i].File)
@@ -156,11 +165,18 @@ func storyControl(w http.ResponseWriter, r *http.Request, p Pair, a storyRequest
 			return
 		}
 	case "generate":
+		if a.Engine == "exact" && a.Text == "" {
+			a.Text = "Original photo"
+		}
 		if a.Text == "" {
 			fail("Describe the images first.")
 			return
 		}
 	case "video":
+		if a.Quality == "ultra" && a.Seconds > 2 {
+			fail("Choose 1 or 2 seconds per Ultra shot to limit memory use.")
+			return
+		}
 		if a.Text == "" || len(b.Order) == 0 || a.Seconds < 1 || a.Seconds > 5 {
 			fail("Approve images, choose 1–5 seconds and describe the motion.")
 			return
@@ -323,10 +339,33 @@ func copyShot(ctx context.Context, p Pair, file, dst string) error {
 func runStory(b *board, p Pair, a storyRequest) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Hour)
 	defer cancel()
-	models := []wanFile{photoModel}
-	if a.Action == "video" {
-		models = append(append([]wanFile{}, wanFiles[1:]...), wan22Files...)
+	if a.Action == "revise" {
+		a.Engine = b.Engine
+		if a.Engine == "exact" {
+			a.Engine = "realvis"
+		}
 	}
+	var nodes []string
+	if a.Action == "video" {
+		switch a.Quality {
+		case "ultra":
+			nodes = []string{"FrameInterpolate", "FrameInterpolationModelLoader", "ImageUpscaleWithModel"}
+		case "compact":
+			nodes = []string{"Wan22ImageToVideoLatent"}
+		}
+	} else if a.Engine == "klein" {
+		nodes = []string{"Flux2Scheduler", "EmptyFlux2LatentImage", "ReferenceLatent"}
+	}
+	for _, name := range nodes {
+		var info map[string]json.RawMessage
+		if err := readStory(ctx, p, "/object_info/"+name, nil, &info); err != nil {
+			return err
+		}
+		if len(info[name]) == 0 {
+			return fmt.Errorf("Windows ComfyUI lacks %s. Update ComfyUI and restart it, or select another preset.", name)
+		}
+	}
+	models := modelsFor(a)
 	catalogs := map[string][]string{}
 	for _, m := range models {
 		if _, ok := catalogs[m.folder]; !ok {
@@ -344,6 +383,11 @@ func runStory(b *board, p Pair, a storyRequest) error {
 		}
 		if !found {
 			link := m.url()
+			for _, item := range studioModels {
+				if item.name == m.name {
+					link = item.link
+				}
+			}
 			if m == photoModel {
 				link = photoURL
 			}
@@ -366,12 +410,27 @@ func runStory(b *board, p Pair, a storyRequest) error {
 				return err
 			}
 		}
+		for i, r := range a.References {
+			b.Status = fmt.Sprintf("Preparing reference %d of %d", i+1, len(a.References))
+			saveBoard(*b)
+			name, err := uploadReference(ctx, p, r.Photo, a.Wide, true)
+			if err != nil {
+				return err
+			}
+			a.References[i].file = name
+			a.References[i].Photo = nil
+		}
 		draft := board{photoOptions: a.photoOptions, Prompt: a.Text, Wide: a.Wide, Working: true}
-		for i := 0; i < 4; i++ {
-			b.Status = fmt.Sprintf("Windows · Generating image %d of 4", i+1)
+		a.refs = a.References
+		count := 4
+		if a.Engine == "exact" {
+			count = 1
+		}
+		for i := 0; i < count; i++ {
+			b.Status = fmt.Sprintf("Windows · Preparing image %d of %d", i+1, count)
 			saveBoard(*b)
 			prompt := a.Text
-			if a.Angles[i] != "" {
+			if a.Engine != "exact" && a.Angles[i] != "" {
 				prompt = promptEdit(a.Angles[i], prompt)
 			}
 			file, e := submitStory(ctx, p, storyGraph(prompt, ref, 0, a.Wide, .25+.006*float64(a.Creativity), a.photoOptions), ".png")
@@ -386,6 +445,11 @@ func runStory(b *board, p Pair, a storyRequest) error {
 		i := a.Index
 		old := b.Cards[i]
 		text := promptEdit(old.Prompt, a.Text)
+		if a.Engine == "klein" {
+			a.refs = []reference{{Role: "subject", Influence: "strong", file: old.File + " [output]"}}
+			a.Creativity = int(a.Strength * 100)
+			text = promptEdit(text, "Revise the supplied photograph. Keep unchanged details consistent.")
+		}
 		b.Status = fmt.Sprintf("Windows · Revising image %d", i+1)
 		saveBoard(*b)
 		file, e := submitStory(ctx, p, storyGraph(text, old.File, 0, b.Wide, a.Strength, a.photoOptions), ".png")
@@ -408,7 +472,7 @@ func runMovie(ctx context.Context, b *board, p Pair, a storyRequest) error {
 	}
 	tool := filepath.Join(filepath.Dir(exe), "StoryExport")
 	if _, e = os.Stat(tool); e != nil {
-		return errors.New("Use the packaged RC8 Mac app for MP4 export.")
+		return errors.New("Use the packaged RC9 Mac app for MP4 export.")
 	}
 	dest := movieDir()
 	if e = os.MkdirAll(dest, 0700); e != nil {
@@ -422,6 +486,8 @@ func runMovie(ctx context.Context, b *board, p Pair, a storyRequest) error {
 	b.Shots = nil
 	b.Final = ""
 	b.Motion = a.Text
+	b.Quality = a.Quality
+	b.Grade = a.Grade
 	var clips []string
 	var tasks sync.WaitGroup
 	defer tasks.Wait()
@@ -437,7 +503,7 @@ func runMovie(ctx context.Context, b *board, p Pair, a storyRequest) error {
 			b.Status += "   /   Mac · Preparing earlier shots"
 		}
 		saveBoard(*b)
-		file, e := submitStory(ctx, p, storyGraph(a.Text, b.Cards[i].File, a.Seconds, b.Wide, 1, photoOptions{}), ".mp4")
+		file, e := submitStory(ctx, p, storyGraph(a.Text, b.Cards[i].File, a.Seconds, b.Wide, 1, a.photoOptions), ".mp4")
 		if e != nil {
 			return e
 		}
@@ -452,7 +518,7 @@ func runMovie(ctx context.Context, b *board, p Pair, a storyRequest) error {
 				errs <- e
 				return
 			}
-			if e := exec.CommandContext(ctx, tool, "scale", raw, hd).Run(); e != nil {
+			if e := exec.CommandContext(ctx, tool, "scale", raw, hd, a.Quality, a.Grade).Run(); e != nil {
 				errs <- errors.New("Mac HD conversion failed. Original clips remain in Render studio.")
 			}
 		}()
@@ -476,4 +542,22 @@ func runMovie(ctx context.Context, b *board, p Pair, a storyRequest) error {
 	b.Final = name
 	b.Status = "Saved in Movies / RenderLink / " + name
 	return nil
+}
+
+func enhancePrompt(w http.ResponseWriter, r *http.Request, text string) {
+	exe, err := os.Executable()
+	if err != nil || text == "" {
+		http.Error(w, "Enter a scene first.", 400)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, filepath.Join(filepath.Dir(exe), "StoryExport"), "enhance")
+	cmd.Stdin = strings.NewReader(text)
+	out, err := cmd.Output()
+	if err != nil || len(bytes.TrimSpace(out)) == 0 {
+		http.Error(w, "Prompt enhancement needs macOS 26 or later with Apple Intelligence ready. Your original prompt is unchanged.", 409)
+		return
+	}
+	json.NewEncoder(w).Encode(strings.TrimSpace(string(out)))
 }

@@ -23,14 +23,23 @@ func mock(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "credential leak", 500)
 		return
 	}
+	if name, ok := strings.CutPrefix(r.URL.Path, "/object_info/"); ok {
+		json.NewEncoder(w).Encode(inputs{name: inputs{}})
+		return
+	}
 	if strings.HasPrefix(r.URL.Path, "/history/story-") {
 		id := strings.TrimPrefix(r.URL.Path, "/history/")
 		json.NewEncoder(w).Encode(inputs{id: inputs{"outputs": inputs{"31": inputs{"images": []inputs{{"filename": id, "type": "output", "subfolder": "RenderLink/Story"}}}}}})
 		return
 	}
 	switch r.URL.Path {
-	case "/models/vae", "/models/diffusion_models", "/models/text_encoders", "/models/loras":
+	case "/models/frame_interpolation", "/models/upscale_models", "/models/vae", "/models/diffusion_models", "/models/text_encoders", "/models/loras":
 		names := []string{}
+		for _, m := range studioModels {
+			if r.URL.Path == "/models/"+m.folder {
+				names = append(names, m.name)
+			}
+		}
 		for _, m := range append(append([]wanFile{}, wanFiles...), wan22Files...) {
 			if "/models/"+m.folder == r.URL.Path {
 				names = append(names, m.name)
@@ -49,7 +58,7 @@ func mock(w http.ResponseWriter, r *http.Request) {
 		data, _ := io.ReadAll(r.Body)
 		if strings.Contains(string(data), "RenderLink/Story/") {
 			ext := ".png"
-			if strings.Contains(string(data), "WanImageToVideo") {
+			if strings.Contains(string(data), "SaveVideo") {
 				ext = ".mp4"
 			}
 			json.NewEncoder(w).Encode(inputs{"prompt_id": "story-" + random()[:10] + ext})

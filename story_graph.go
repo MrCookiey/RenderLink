@@ -15,9 +15,11 @@ func (g graph) add(id, kind string, values inputs) []any {
 }
 
 type photoOptions struct {
-	Negative   string
-	Angles     [4]string
-	Creativity int
+	Engine, Quality, Grade string
+	refs                   []reference
+	Negative               string
+	Angles                 [4]string
+	Creativity             int
 }
 
 func photoGraph(prompt, ref string, wide bool, strength float64, opt photoOptions, seed uint32) graph {
@@ -54,33 +56,63 @@ func storyGraph(prompt, ref string, seconds int, wide bool, strength float64, op
 	rand.Read(buf[:])
 	seed := binary.LittleEndian.Uint32(buf[:])
 	if seconds == 0 {
+		if opt.Engine == "exact" {
+			return exactGraph(ref)
+		}
+		if opt.Engine == "klein" {
+			return kleinGraph(prompt, wide, opt.refs, opt, seed)
+		}
 		return photoGraph(prompt, ref, wide, strength, opt, seed)
 	}
 	w, h := 480, 832
+	steps, cfg := 4, 1.0
+	vaeName := wanFiles[2].name
+	if opt.Quality == "cinematic" || opt.Quality == "ultra" {
+		w, h = 720, 1280
+		steps, cfg = 20, 3.5
+	}
+	if opt.Quality == "compact" {
+		w, h = 704, 1280
+		vaeName = studioModels[smallVAE].name
+	}
 	if wide {
 		w, h = h, w
 	}
 	clip := g.add("1", "CLIPLoader", inputs{"clip_name": wanFiles[1].name, "type": "wan", "device": "default"})
-	vae := g.add("2", "VAELoader", inputs{"vae_name": wanFiles[2].name})
+	vae := g.add("2", "VAELoader", inputs{"vae_name": vaeName})
 	pos := g.add("3", "CLIPTextEncode", inputs{"clip": clip, "text": prompt})
 	neg := g.add("4", "CLIPTextEncode", inputs{"clip": clip, "text": "watermark, subtitles, distorted proportions, blurry, flicker, deformation"})
 	var image, samples []any
 	if ref != "" {
 		image = g.add("5", "LoadImage", inputs{"image": ref + " [output]"})
 	}
-	g.add("8", "WanImageToVideo", inputs{"positive": pos, "negative": neg, "vae": vae, "start_image": image, "length": seconds*16 + 1, "width": w, "height": h, "batch_size": 1})
-	samples = []any{"8", 2}
-	for i, prefix := range []string{"1", "2"} {
-		m := g.add(prefix+"0", "UNETLoader", inputs{"unet_name": wan22Files[i].name, "weight_dtype": "default"})
-		m = g.add(prefix+"1", "LoraLoaderModelOnly", inputs{"model": m, "lora_name": wan22Files[3-i].name, "strength_model": 1})
-		m = g.add(prefix+"2", "ModelSamplingSD3", inputs{"model": m, "shift": 5})
-		flag := []string{"enable", "disable"}[i]
-		samples = g.add(prefix+"3", "KSamplerAdvanced", inputs{"model": m, "positive": []any{"8", 0}, "negative": []any{"8", 1}, "latent_image": samples, "add_noise": flag, "noise_seed": seed, "steps": 4, "cfg": 1, "sampler_name": "euler", "scheduler": "simple", "start_at_step": i * 2, "end_at_step": (i + 1) * 2, "return_with_leftover_noise": flag})
+	fps := 16
+	if opt.Quality == "compact" {
+		fps = 24
+		m := g.add("10", "UNETLoader", inputs{"unet_name": studioModels[smallWan].name, "weight_dtype": "default"})
+		m = g.add("12", "ModelSamplingSD3", inputs{"model": m, "shift": 8})
+		latent := g.add("8", "Wan22ImageToVideoLatent", inputs{"vae": vae, "start_image": image, "width": w, "height": h, "length": seconds*fps + 1, "batch_size": 1})
+		samples = g.add("13", "KSampler", inputs{"model": m, "latent_image": latent, "positive": pos, "negative": neg, "seed": seed, "cfg": 5, "steps": 20, "sampler_name": "uni_pc", "scheduler": "simple", "denoise": 1})
+	} else {
+		g.add("8", "WanImageToVideo", inputs{"positive": pos, "negative": neg, "vae": vae, "start_image": image, "length": seconds*16 + 1, "width": w, "height": h, "batch_size": 1})
+		samples = []any{"8", 2}
+		for i, prefix := range []string{"1", "2"} {
+			m := g.add(prefix+"0", "UNETLoader", inputs{"unet_name": wan22Files[i].name, "weight_dtype": "default"})
+			if steps == 4 {
+				m = g.add(prefix+"1", "LoraLoaderModelOnly", inputs{"model": m, "lora_name": wan22Files[3-i].name, "strength_model": 1})
+			}
+			m = g.add(prefix+"2", "ModelSamplingSD3", inputs{"model": m, "shift": 5})
+			flag := []string{"enable", "disable"}[i]
+			samples = g.add(prefix+"3", "KSamplerAdvanced", inputs{"model": m, "positive": []any{"8", 0}, "negative": []any{"8", 1}, "latent_image": samples, "add_noise": flag, "noise_seed": seed, "steps": steps, "cfg": cfg, "sampler_name": "euler", "scheduler": "simple", "start_at_step": i * (steps / 2), "end_at_step": (i + 1) * (steps / 2), "return_with_leftover_noise": flag})
+		}
 	}
-	pixels := g.add("30", "VAEDecode", inputs{"samples": samples, "vae": vae})
-	prefix := "RenderLink/Story/" + random()[:16]
-	v := g.add("32", "CreateVideo", inputs{"images": pixels, "fps": 16})
-	g.add("31", "SaveVideo", inputs{"video": v, "filename_prefix": prefix, "format": "mp4", "codec": "h264"})
+	var pixels []any
+	if steps == 4 && fps == 16 {
+		pixels = g.add("30", "VAEDecode", inputs{"samples": samples, "vae": vae})
+	} else {
+		pixels = g.add("30", "VAEDecodeTiled", inputs{"samples": samples, "vae": vae, "tile_size": 512, "overlap": 64, "temporal_size": 32, "temporal_overlap": 8})
+	}
+	finishVideo(g, pixels, fps, wide, opt.Quality)
 	return g
 }
 

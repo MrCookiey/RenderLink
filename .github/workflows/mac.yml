@@ -57,6 +57,12 @@ jobs:
           "$ff" -loglevel error -f lavfi -i color=blue:s=480x832:r=16:d=1 -c:v libx264 blue.mp4
           "$helper" scale red.mp4 first.mp4
           "$helper" scale blue.mp4 second.mp4
+          "$helper" scale red.mp4 graded.mp4 compact warm
+          "$ff" -loglevel error -i graded.mp4 -f rawvideo -pix_fmt rgb24 graded.rgb
+          test "$(stat -f %z graded.rgb)" -eq $((24*720*1280*3))
+          "$ff" -loglevel error -f lavfi -i color=blue:s=1080x1920:r=32:d=1 -c:v libx264 ultra.mp4
+          "$helper" scale ultra.mp4 native.mp4 ultra natural
+          cmp ultra.mp4 native.mp4
           "$helper" join final.mp4 first.mp4 second.mp4
           "$ff" -loglevel error -i final.mp4 -f rawvideo -pix_fmt rgb24 frames.rgb
           "$RUNNER_TEMP/bridge-test/bin/python" - <<'PY'
@@ -78,5 +84,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v2.0.0-rc.8 >/dev/null 2>&1; then exit 0; fi
-          gh release create v2.0.0-rc.8 RenderLink-Mac.zip RenderLink-Windows.zip --target "$GITHUB_SHA" --prerelease --title "RenderLink RC8 | Photo storyboard" --notes "Update both apps. Storyboard uses RealVisXL 5.0 FP16 (6.94 GB on Windows) with optional photo reference, camera choices, creativity and negative prompt. Save a 2× PNG on your Mac or animate approved originals with Wan 2.2. Reference crops remain in ComfyUI/input on your PC. Read START-HERE.txt. Apple Silicon ad hoc signature only, no notarization. Windows unsigned. CUDA performance and model fit depend on hardware."
+          if gh release view v2.0.0-rc.9 >/dev/null 2>&1; then exit 0; fi
+          gh release create v2.0.0-rc.9 RenderLink-Mac.zip RenderLink-Windows.zip --target "$GITHUB_SHA" --prerelease --title "RenderLink RC9 | Multi-reference storyboards and video quality" --notes "Update both apps and use recent ComfyUI. FLUX.2 Klein FP8 accepts up to six reference photos (about 12.45 GB of new models). Use RealVisXL to keep the earlier workflow. Animate my photo skips still generation. Cinematic runs Wan 14B at 720p in 20 steps. Compact uses Wan 5B. Ultra adds Real-ESRGAN and RIFE on Windows for 1080p at 32 fps. Try one second first. Reference PNGs stay in ComfyUI/input. Read START-HERE.txt. Apple Silicon ad hoc signature without notarization. Windows unsigned. Real GPU memory requirements and results vary."

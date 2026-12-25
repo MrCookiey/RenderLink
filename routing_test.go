@@ -36,6 +36,12 @@ func TestWan22Routing(t *testing.T) {
 		os.WriteFile(p, nil, 0600)
 	}
 	os.WriteFile(path("folder"), []byte(dir), 0600)
+	for _, m := range studioModels {
+		tsk, e := prepareTask(modelRequest{m.link, m.folder})
+		if e != nil || tsk.hash != m.hash || len(tsk.hash) != 64 || filepath.Base(tsk.dst) != m.name {
+			t.Fatal(m.name, e)
+		}
+	}
 	task, err := prepareTask(modelRequest{photoURL, "checkpoints"})
 	if err != nil || task.hash != photoModel.hash || filepath.Base(task.dst) != photoModel.name {
 		t.Fatal("photo checkpoint", err)

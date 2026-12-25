@@ -85,6 +85,14 @@ func prepareTask(m modelRequest) (modelTask, error) {
 		}
 		t.hash = photoModel.hash
 	}
+	for _, f := range studioModels {
+		if name == f.name {
+			if m.Category != f.folder || m.URL != f.link {
+				return t, bad
+			}
+			t.hash = f.hash
+		}
+	}
 	t.modelRequest = m
 	t.dst, e = modelPath(m.URL, strings.Repeat("0", 64), m.Category)
 	return t, e

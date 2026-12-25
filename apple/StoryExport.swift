@@ -1,5 +1,29 @@
 import Foundation
 import AVFoundation
+import CoreImage
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
+
+// The optional prompt helper reads only scene text, never a reference photo.
+if CommandLine.arguments.dropFirst().first == "enhance" {
+    #if canImport(FoundationModels)
+    if #available(macOS 26.0, *) {
+        let text = String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self)
+        Task.detached {
+            guard case .available = SystemLanguageModel.default.availability else { exit(2) }
+            do {
+                let session = LanguageModelSession(instructions: "Rewrite the scene as one concise photographic image prompt under 90 words. Preserve exact names, model years, materials and colors. Describe realistic light and environment. Leave camera angles to the storyboard. Return only the prompt.")
+                let response = try await session.respond(to: text)
+                print(response.content)
+                exit(0)
+            } catch { exit(2) }
+        }
+        dispatchMain()
+    }
+    #endif
+    exit(2)
+}
 
 // Input is silent, upright, constant-rate Wan output. Resize to fill without stretching.
 func export(_ asset: AVAsset, to path: String, composition: AVVideoComposition? = nil) throws {
@@ -24,7 +48,34 @@ func run(_ args: [String]) throws {
         guard let track = asset.tracks(withMediaType: .video).first else { throw Failure.input }
         let src = track.naturalSize
         guard src.width > 0, src.height > 0 else { throw Failure.input }
-        let dst = src.width < src.height ? CGSize(width: 720, height: 1280) : CGSize(width: 1280, height: 720)
+        let quality = args.count > 4 ? args[4] : "draft"
+        let grade = args.count > 5 ? args[5] : "natural"
+        let short: CGFloat = quality == "ultra" ? 1080 : 720
+        let long: CGFloat = quality == "ultra" ? 1920 : 1280
+        let fps: Int32 = quality == "ultra" ? 32 : quality == "compact" ? 24 : 16
+        let dst = src.width < src.height ? CGSize(width: short, height: long) : CGSize(width: long, height: short)
+        // Keep native clips intact whenever no transformation is needed.
+        if src == dst && grade == "natural" {
+            try FileManager.default.copyItem(atPath: args[2], toPath: args[3])
+            return
+        }
+        if grade == "warm" || grade == "cool" {
+            let bias: CGFloat = grade == "warm" ? 0.025 : -0.025
+            let composition = AVMutableVideoComposition(asset: asset, applyingCIFiltersWithHandler: { request in
+                let frame = request.sourceImage
+                let scale = max(dst.width/frame.extent.width, dst.height/frame.extent.height)
+                let centered = frame.transformed(by: CGAffineTransform(a: scale, b: 0, c: 0, d: scale,
+                    tx: dst.width/2 - frame.extent.midX*scale, ty: dst.height/2 - frame.extent.midY*scale))
+                let result = centered.applyingFilter("CIColorMatrix", parameters: [
+                    "inputRVector": CIVector(x: 1+bias, y: 0, z: 0, w: 0),
+                    "inputBVector": CIVector(x: 0, y: 0, z: 1-bias, w: 0)])
+                request.finish(with: result.cropped(to: CGRect(origin: .zero, size: dst)), context: nil)
+            })
+            composition.renderSize = dst
+            composition.frameDuration = CMTime(value: 1, timescale: fps)
+            try export(asset, to: args[3], composition: composition)
+            return
+        }
         let factor = max(dst.width/src.width, dst.height/src.height)
         let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: track)
         layer.setTransform(CGAffineTransform(a: factor, b: 0, c: 0, d: factor,
@@ -34,7 +85,7 @@ func run(_ args: [String]) throws {
         instruction.layerInstructions = [layer]
         let composition = AVMutableVideoComposition()
         composition.renderSize = dst
-        composition.frameDuration = CMTime(value: 1, timescale: 16)
+        composition.frameDuration = CMTime(value: 1, timescale: fps)
         composition.instructions = [instruction]
         try export(asset, to: args[3], composition: composition)
     } else if args[1] == "join" {

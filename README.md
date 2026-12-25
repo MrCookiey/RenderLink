@@ -1,4 +1,4 @@
-# RenderLink 2.0.0-rc.8
+# RenderLink 2.0.0-rc.9
 
 Run ComfyUI on Windows 11 x64 and work from Apple Silicon over your trusted home network. Both dashboards run in the default browser. This is an unsigned release candidate. The Mac app has not been notarized.
 
@@ -8,11 +8,23 @@ Start with [setup and troubleshooting](START-HERE.txt). The [Reels Factory sourc
 
 With the PC showing CUDA ONLINE, open **Storyboard** on the Mac. Write a scene description, generate four stills, revise individual images, and approve your choices in shot order. Enter a separate motion prompt to animate only the approved stills.
 
-- Update both apps for RC8. Windows generates 768×1344 or 1344×768 images with [RealVisXL 5.0 FP16](https://huggingface.co/SG161222/RealVisXL_V5.0) and animates approved originals with Wan 2.2 14B and four-step LoRAs. Review the model license before downloading the 6.94 GB checkpoint to Windows.
-- Choose four camera prompts and a negative prompt. Creativity reduces text guidance from 7 to 4 and increases reference denoising from 0.25 to 0.85. Revisions use their own strength. Similarity and viewpoint changes can compete.
-- Only the center crop of a selected photo is sent to the paired PC, where it remains in ComfyUI/input. Save 2× PNG runs the built-in Lite2x network on the Mac CPU and saves through your browser. The enlarged copy is independent of video generation.
-- The Mac uses AVFoundation to resize and encode each shot as it arrives, overlapping with later generation, then joins the shots into a silent MP4 in `~/Movies/RenderLink`. The two computers retain separate GPU memory.
-- Portrait and landscape use a small center crop to fill 720×1280 or 1280×720. One approved image produces one shot. Several produce a sequence with cuts.
+Update both apps to RC9. Keep existing ComfyUI models. Use a recent ComfyUI version with native FLUX.2 support. Review each model license and the proposed Windows folder before installing. The app verifies new downloads by SHA-256.
+
+- **FLUX.2 Klein 4B FP8** starts with an empty canvas. Add up to six different views of your subject. Set each image to Subject, Style, Environment or Composition. Inputs keep the full frame at up to 768 pixels on the long side, rounded to multiples of 16. Influence and creativity are text instructions. Similarity, lighting and camera angles can vary. The model uses the avoidance list as instructions in the positive prompt.
+- **RealVisXL** keeps RC8 single-photo image-to-image controls. **Animate my photo** copies the displayed center crop to one card for approval. A revision of that card uses RealVisXL. FLUX revisions use the selected still as a fresh reference. Save 2× PNG runs Lite2x on the Mac.
+- The paired Windows PC retains the resized reference PNGs in ComfyUI/input. The Mac stores storyboard prompts and output filenames. Reselect photos after reloading. Optional Enhance on Mac sends only scene text to the on-device Apple Intelligence model on supported Macs with macOS 26 or later.
+
+| Preset | Windows source | Export |
+|---|---|---|
+| Draft | Wan 14B, 480×832, 4 steps with LightX2V | 720p, 16 fps |
+| Cinematic | Wan 14B, 720×1280, 20 steps | 720p, 16 fps |
+| Compact | Wan 5B, 704×1280, 20 steps | 720p, 24 fps |
+| Ultra | Cinematic plus Real-ESRGAN x2 and RIFE 4.26 on Windows | 1080p, 32 fps, 1–2 seconds per shot |
+
+Landscape reverses the dimensions. Ultra upscales and interpolates within each shot. Test one short shot before a longer sequence, especially on 12 GB GPUs. The Mac can warm or cool each shot, then joins the silent clips in approval order under ~/Movies/RenderLink. Natural retains matching native clips without re-encoding. The machines have separate memory.
+
+Model sources: [Klein](https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-fp8), [text encoder](https://huggingface.co/Comfy-Org/Z-Image-Turbo), [VAE](https://huggingface.co/Comfy-Org/Flux-2-Dev), [Wan](https://huggingface.co/Comfy-Org/Wan-2.2), [Real-ESRGAN](https://huggingface.co/kornia/real_esrgan), [RIFE](https://huggingface.co/Comfy-Org/Frame-Interpolation), [RealVisXL](https://huggingface.co/SG161222/RealVisXL_V5.0).
+
 - A packaged Mac build requires macOS, Go and the Swift compiler. Cross-compiling the Go binary alone leaves out StoryExport. Keep Windows outputs in place for revisions.
 
 ## What's included

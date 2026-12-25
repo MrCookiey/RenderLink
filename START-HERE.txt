@@ -1,40 +1,37 @@
-RenderLink 2.0 RC8   |   Windows 11 x64 + Apple Silicon Mac
+RenderLink 2.0 RC9   |   Windows 11 x64 + Apple Silicon Mac
 ============================================================
 Use both apps on a trusted home network. Each opens a local dashboard in your
 default browser. No Python, SSH, or terminal setup is needed. These builds
 have no verified publisher signature or Apple notarization. If blocked, keep
 your protections on and review or build the supplied source before use.
 
-STORYBOARD ON MAC (RC8)
+STORYBOARD ON MAC (RC9)
 Quit both apps when idle. Replace the Windows executable and Mac app with
-the RC8 builds. Keep ComfyUI and your models. Wait for CUDA ONLINE.
-1. Open Storyboard and describe the scene. Choose portrait or landscape.
-   Set each camera view or choose As written to use your prompt alone.
-   Optional JPEG, PNG or WebP (25 MB max) gets center-cropped as shown.
-   Generate 4 images checks for RealVisXL 5.0 FP16 (about 6.94 GB).
-   If missing, use Review missing models, then Download on Windows.
-   Review the license at https://huggingface.co/SG161222/RealVisXL_V5.0
-   After installation return to Storyboard and generate again.
-   The cropped PNG remains in ComfyUI/input on Windows as RenderLink-*.png.
-   To remove it, delete that input after the job. Reselect after page reload.
-   Try 25% creativity for closer resemblance, 75% for more variation.
-   Camera prompts guide the result. A single photo cannot guarantee new views.
-   Save 2× PNG runs Lite2x on the Mac and downloads a separate enlarged copy.
-2. Revise one picture with a new description of the target appearance. The
-   image-to-image pass uses that picture, the change and the previous description.
-   It is generative, so details may shift. Swap back restores one earlier version.
-3. Approve one or more images in shot order. Unapprove to revise or reorder.
-4. Describe motion, pick the seconds per shot and click Generate video. Try
-   one image at one second first. Each approved still starts its own shot.
-   Wan 2.2 I2V 14B FP8 uses two models and both 4-step LightX2V LoRAs.
-   Missing files appear in Review missing models. Install them on Windows,
-   refresh ComfyUI, return to Storyboard and retry. 12 GB VRAM may need
-   CPU offloading and substantial free system RAM. Keep both devices awake.
-5. Windows keeps the PNGs and MP4 shots in ComfyUI/output/RenderLink/Story.
-   The Mac scales each received clip as the PC continues rendering, then joins
-   them in order without audio. Finder shows the file in ~/Movies/RenderLink.
-   HD export is a slight center crop to 720x1280 or 1280x720 at 16 fps.
-   Each shot uses a starting frame plus 16 frames per requested second.
+the RC9 builds. Keep ComfyUI and your models. Wait for CUDA ONLINE.
+1. Open Storyboard. Choose FLUX.2 Klein for a new scene, RealVisXL for
+   restyling, or Animate my photo to approve a single crop directly.
+   For Klein, start with two clear views of the same subject. Add up to six
+   JPEG, PNG or WebP photos, 25 MB each. Assign a role and influence to each.
+   The complete frame is resized for Klein. Other modes use the crop shown.
+   Prepared PNGs remain in ComfyUI/input as RenderLink-*.png. Reselect after
+   page reload. Remove stored inputs on the PC when finished.
+2. Describe the scene, select camera views and generate. Optional Enhance on
+   Mac uses on-device Apple Intelligence on macOS 26 or later. Klein treats
+   influence, creativity and avoidance as wording. Results can vary.
+   If prompted, click Review missing models and check the links and licenses
+   before Download on Windows. Klein needs about 12.45 GB for three files.
+   Refresh ComfyUI and retry. Use recent ComfyUI with native FLUX.2 nodes.
+3. Revise individual cards or swap back. Approve favorites in shot order.
+   Use Save 2× PNG for a separate enlarged still on your Mac.
+4. Describe motion and try one approved image for one second.
+   Draft uses the original fast Wan 14B workflow. Cinematic uses 20 steps
+   at native 720p. Compact uses the separate Wan 5B model at 24 fps.
+   Ultra adds Real-ESRGAN and RIFE for 1080p at 32 fps on Windows. It needs
+   recent ComfyUI frame interpolation nodes and supports 1–2 seconds per shot.
+   High resolution may require substantial system memory or CPU offloading.
+5. Windows keeps the PNGs and shots in ComfyUI/output/RenderLink/Story.
+   The Mac grades, resizes as needed and joins clips into one silent MP4
+   in ~/Movies/RenderLink. Keep both devices awake until export finishes.
 The current board persists per PC under the Mac app settings, including prompts
 and references to Windows files. Keep those files in place. New boards replace
 the previous selection. Saved files remain. If interrupted, check the PC queue
@@ -96,7 +93,7 @@ WINDOWS FIRST
    to the Mac, ideally by USB. Treat it like a password.
 
 MAC
-Use RenderLink-Mac.zip and RenderLink-Windows.zip from v2.0.0-rc.8.
+Use RenderLink-Mac.zip and RenderLink-Windows.zip from v2.0.0-rc.9.
 If macOS reports damage, stop. Discard only the affected app. Keep your
 pairing file private and leave security settings unchanged. The Mac package
 workflow verifies the extracted app on Apple Silicon before publishing.
