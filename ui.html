@@ -66,14 +66,49 @@ canvas{width:100%;height:215px;display:block;margin-top:18px}
 .renderMeter.failed{border-color:#81543d}.renderMeter.failed strong{color:#ffbc9b}
 .renderMeter .detail{margin:8px 0 0;color:var(--muted)}
 @media(prefers-reduced-motion:no-preference){.renderMeter.busy progress{animation:pulseBar 1.6s infinite alternate}@keyframes pulseBar{to{opacity:.45}}}
-</style><nav><b><i></i>RenderLink</b><small>WORKSPACE</small><div><button data-page="overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button><button id=storyNav hidden data-page="story"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16M2 12h20"/></svg>Storyboard</button><button data-page="outputs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M10 9l5 3-5 3z"/></svg>Render studio</button><button data-page="models"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>Models</button><button data-page="connect"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6 M8 10l-3 3a4 4 0 0 0 6 6l3-3 M16 14l3-3a4 4 0 0 0-6-6l-3 3"/></svg>Connection</button></div><div class=bottom><button id=quit>Quit RenderLink</button><small>v2.0　/　RC10</small></div></nav>
-<main><header><small id=role>LOCAL NETWORK</small><div class=row><small class=pill id=badge>CHECKING</small><a class="primary btn" hidden id=open href="http://127.0.0.1:8188" target=_blank rel=noreferrer>Open ComfyUI ↗</a></div></header>
+:root{--bg:#261c19;--panel:#1c1412;--edge:#58423a;--muted:#d4b9ab;--lime:#ff9969;--blue:#80c9e7;--ink:#fff3e8;--on:#271308;--field:#342622;--tint:#432a20}
+:root[data-theme=porcelain]{color-scheme:light;--bg:#eef2f8;--panel:#fff;--edge:#c3cede;--muted:#465573;--lime:#2349ca;--blue:#087669;--ink:#112144;--on:white;--field:#fff;--tint:#dce6ff}
+body{color:var(--ink)}nav,.renderMeter,#refGrid article,.stage{background:var(--panel)}
+nav button{color:var(--muted)}button,.btn,select,input:not([type=checkbox]),textarea,.pill{color:var(--ink);background:var(--field);border-color:var(--edge);border-radius:6px}
+button.primary,.btn.primary,#go{color:var(--on)}nav .active,button.selected,#cards .accepted,.on{background:var(--tint);color:var(--lime);border-color:var(--lime)}
+#note,.renderMeter.failed strong{color:var(--ink)}.emptyShot{background:var(--field);color:var(--muted)}
+#theme{width:auto;font-size:13px;padding:8px 10px}
+#chapters,#home{display:none}.editing nav,.editing #title,.editing #device,.editing #role,.editing #open{display:none}
+.editing main{margin:auto;max-width:1650px;padding-top:0}.editing header{padding:12px 0;gap:8px}
+.editing #home{display:flex;align-items:center;gap:10px;font-size:19px;letter-spacing:-.8px;background:none;border:none;padding-left:3px}
+.editing #chapters{display:flex;gap:20px}#chapters button{background:none;border:none;border-radius:0;border-bottom:2px solid transparent;color:var(--muted);padding:13px 2px;font-size:15px}
+#chapters button[aria-current=step]{color:var(--lime);border-color:currentColor}#chapters span{font:11px monospace;margin-right:8px}
+#story h2{font-size:clamp(30px,4vw,62px);font-weight:400;line-height:1.14;letter-spacing:-.055em}
+#story>section{border:none;background:none;padding:0;margin:22px 0}
+#storyMessage{margin-top:7px}#story button.primary{padding:14px 21px}
+#story .strip{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.strip img{display:block;width:54px;height:67px;object-fit:cover;border-radius:4px}
+.strip button{padding:3px}.strip button.selected{border:2px solid var(--lime)}
+#cut{position:sticky;bottom:0;background:var(--panel);padding:14px 2%;border-top:1px solid var(--edge);z-index:2}
+#cut .strip img{width:35px;height:48px}
+#cards article{border-radius:8px}#cards img{max-height:56vh;background:transparent}
+.workbench{display:grid;grid-template-columns:1.6fr 1fr;gap:4%;margin-top:22px}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:9px;align-content:start}
+.compare img,#monitor{width:100%;object-fit:contain;max-height:63vh;border-radius:6px;background:var(--panel)}
+.compare small{display:block;margin-bottom:10px}.compare.wide{grid-template-columns:1fr}.compare.wide img{max-height:32vh}
+#looks{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0;gap:8px}
+#looks button{padding:4px;font-size:12px}#looks img{width:100%;height:54px;object-fit:cover;display:block;margin-bottom:4px}
+#oldPrompt{max-height:90px;overflow:auto}#motionStrip{margin-top:10px}
+#story hr{border:0;border-top:1px solid var(--edge);margin:20px 0}
+@media(max-width:1100px){.editing #badge{display:none}.editing #chapters{gap:10px}.workbench{grid-template-columns:1fr 1fr}}
+@media(max-width:940px){.editing #chapters{order:3;width:100%;justify-content:space-between}.workbench{grid-template-columns:1fr;gap:16px}.compare img,#monitor{max-height:42vh}.editing #badge{display:inline-flex}}
+@media(max-width:580px){.editing #badge,#chapters span,#cut .strip{display:none}#chapters button{font-size:13px}.editing #home{font-size:16px}#story h2{font-size:34px}#cards{gap:6px}#cards article{padding:6px}#story button.primary{padding:11px}#looks{gap:4px}#looks button{font-size:11px}#cut{gap:6px}#cut button{font-size:12px;padding:9px}}
+</style><nav><b><i></i>RenderLink</b><small>WORKSPACE</small><div><button data-page="overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button><button id=storyNav hidden data-page="story"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16M2 12h20"/></svg>Storyboard</button><button data-page="outputs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M10 9l5 3-5 3z"/></svg>Render studio</button><button data-page="models"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>Models</button><button data-page="connect"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6 M8 10l-3 3a4 4 0 0 0 6 6l3-3 M16 14l3-3a4 4 0 0 0-6-6l-3 3"/></svg>Connection</button></div><div class=bottom><button id=quit>Quit RenderLink</button><small>v2.0　/　RC11</small></div></nav>
+<main><header><button id=home title="Back to workspace"><i></i>RenderLink　←</button><div id=chapters aria-label="Storyboard pages"></div><small id=role>LOCAL NETWORK</small><div class=row><select id=theme aria-label="Page theme"><option value=ember>Ember</option><option value=porcelain>Porcelain</option></select><small class=pill id=badge>CHECKING</small><a class="primary btn" hidden id=open href="http://127.0.0.1:8188" target=_blank rel=noreferrer>Open ComfyUI ↗</a></div></header>
 <h1 id=title>Connecting…</h1><p id=device></p><p id=note role=status></p>
 <div id=offline hidden><section>Connect your devices and start ComfyUI to use this view. <button id=setup>Open connection</button></section></div>
 <div id=story hidden>
 <div class="row spread"><small>WINDOWS · FLUX.2 / REALVISXL + WAN 2.2　 /　 MAC · HD EXPORT</small><span id=storyState class=pill>Ready</span></div>
-<section>
-<div class="row spread"><h2>01　Describe the scene</h2><select aria-label="Image orientation" id=aspect><option value=tall>Portrait · 9:16 output</option><option value=wide>Landscape · 16:9 output</option></select></div>
+<div id=imageMeter class=renderMeter hidden></div>
+<div id=storyMessage role=status aria-live=polite></div>
+<button id=storyModels hidden>Review missing models</button>
+<section id=pane0>
+<div class="row spread"><h2>Compose the scene</h2><select aria-label="Image orientation" id=aspect><option value=tall>Portrait · 9:16 output</option><option value=wide>Landscape · 16:9 output</option></select></div>
 <div class=row style="margin-top:12px"><select id=engine aria-label="Still image engine"><option value=klein>FLUX.2 Klein · New scene</option><option value=realvis>RealVisXL · Restyle</option><option value=exact>Animate my photo</option></select><button id=enhance>Enhance on Mac</button><button hidden id=undoPrompt>Restore prompt</button></div>
 <textarea id=idea maxlength=1200 rows=3 aria-label="Image prompt" placeholder="A white 2002 Lexus IS300 on a quiet Tokyo street after rain, soft blue hour light, natural reflections…"></textarea>
 <div class=row>
@@ -86,20 +121,29 @@ canvas{width:100%;height:215px;display:block;margin-top:18px}
 <label id=negativeLabel>Negative prompt · what to avoid<input id=negative maxlength=600 value="illustration, CGI, plastic surfaces, oversaturated colors, distorted proportions, watermark"></label>
 <div class="row spread" style="margin-top:14px"><small id=photoSize>RealVisXL 5 · 768 × 1344 · Four stills</small><button class=primary id=draft>Generate 4 images</button></div>
 </section>
-<div id=imageMeter class=renderMeter hidden></div>
-<div id=storyMessage role=status aria-live=polite></div>
-<button id=storyModels hidden>Review missing models</button>
-<div class="row spread" style="margin:22px 0 12px"><h2>02　Review & approve</h2><small id=approvedCount></small></div>
+<section id=pane1 hidden><div class="row spread" style="margin:22px 0 12px"><h2>Select your shots</h2><small id=approvedCount></small></div>
 <div id=cards></div>
-<section id=editShot hidden>
-<div class="row spread"><h2 id=editTitle>Revise image</h2><button id=cancelEdit>Cancel</button></div>
-<p id=oldPrompt></p>
+</section>
+<section id=pane2 hidden>
+<h2>Style &amp; revise</h2>
+<p id=emptyEdit>Create a still first, then choose a shot to revise.</p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id=filters></defs></svg>
+<div id=editShot class=workbench hidden>
+<div id=compare class=compare><div><small id=beforeLabel></small><img id=before alt="Before"></div><div><small id=afterLabel></small><img id=after alt="After"></div></div>
+<div>
+<div class="row spread"><h3 id=editTitle></h3><button id=editApproval></button></div>
+<p id=editHelp></p><div class=strip id=editStrip></div>
+<div id=looks></div>
+<label>Colour strength　<output id=amountLabel></output><input id=amount type=range min=1 max=100 value=80></label>
+<div class="row spread"><button id=swap hidden>Swap back</button><button id=keep class=primary>Keep colour</button></div>
+<hr><h3>AI revision</h3>
+<details><summary>Current prompt</summary><p id=oldPrompt></p></details>
 <textarea id=changeText maxlength=600 aria-label="Revision" rows=2 placeholder="Describe the result you want, e.g. red paint, keep the same angle and setting."></textarea>
 <div class=row><select id=strength aria-label="Change strength"><option value="0.35">Subtle</option><option value="0.58" selected>Balanced</option><option value="0.8">Strong</option></select><button id=applyEdit class=primary>Revise this image</button></div>
-</section>
-<section>
-<div class="row spread"><h2>03　Direct the motion</h2><select id=clipLength aria-label="Seconds per shot"><option value=1>1s per shot · Test</option><option value=2 selected>2s per shot</option><option value=3>3s per shot</option><option value=5>5s per shot</option></select></div>
-<p id=shotOrder></p>
+</div></div></section>
+<section id=pane3 hidden>
+<div class="row spread"><h2>Direct the motion</h2><select id=clipLength aria-label="Seconds per shot"><option value=1>1s per shot · Test</option><option value=2 selected>2s per shot</option><option value=3>3s per shot</option><option value=5>5s per shot</option></select></div>
+<div class=workbench><div><img id=monitor alt="Selected starting frame" hidden><div class=strip id=motionStrip></div></div><div><p id=shotOrder></p>
 <textarea id=motion maxlength=600 rows=3 aria-label="Video prompt" placeholder="Track the car from the side as it accelerates. Rain runs over the windows. Keep the camera steady."></textarea>
 <div class=row><label>Quality<select id=quality>
 <option value=draft>Draft · 14B · Fast preview</option><option value=cinematic selected>Cinematic · 14B · Native 720p</option><option value=compact>Compact · 5B · 24 fps</option><option value=ultra>Ultra · 14B · 1080p + RIFE</option></select></label>
@@ -107,7 +151,8 @@ canvas{width:100%;height:215px;display:block;margin-top:18px}
 <div class="row spread"><small>Wan 2.2　·　Silent MP4</small><button id=animate class=primary disabled>Generate video</button></div>
 <div id=videoMeter class=renderMeter hidden></div>
 <div id=shotLinks class=row></div><button id=reveal hidden>Show last MP4 in Finder</button>
-</section>
+</div></div></section>
+<div class="row spread" id=cut hidden><div class=row><div id=approvedStrip class=strip></div><small id=sequenceLabel></small></div><div class=row><button id=previousPage></button><button class=primary id=nextPage></button></div></div>
 </div>
 <div id=overview hidden><div id=metrics hidden></div>
 <section><div class="row spread"><h2>GPU activity</h2><div class=key><span style="background:var(--lime)"></span>GPU load <span style="background:var(--blue)"></span>VRAM used</div></div>
@@ -129,7 +174,7 @@ canvas{width:100%;height:215px;display:block;margin-top:18px}
 <p id=wanInfo style="white-space:pre-line;overflow-wrap:anywhere" role=status>Checking Windows…</p>
 <button class=primary id=wanDownload disabled>Download missing Wan models</button></section><section><h2>Send models to Windows</h2>
 <p>Use the RenderLink Bridge extension or paste public Hugging Face links below. Review the source, license and Windows folder before installing. Existing files are kept.</p>
-<textarea id=modelLinks aria-label="Model links" style="width:100%;padding:12px;background:#101216;color:inherit;border:1px solid var(--edge);border-radius:8px" rows=2 placeholder="One .safetensors URL per line"></textarea>
+<textarea id=modelLinks aria-label="Model links" style="width:100%;padding:12px;background:var(--field);color:inherit;border:1px solid var(--edge);border-radius:8px" rows=2 placeholder="One .safetensors URL per line"></textarea>
 <button id=reviewLinks>Review links</button>
 <div id=routeList></div><button id=routeStart class=primary disabled>Download on Windows</button>
 <p id=routeStatus role=status></p></section><section id=library hidden><div class=row><h2>Models</h2><select id=category aria-label="Model folder"><option>checkpoints</option><option>diffusion_models</option><option>text_encoders</option><option>vae</option><option>loras</option><option>upscale_models</option><option>frame_interpolation</option></select><button id=scan>Refresh</button></div>
@@ -160,6 +205,7 @@ function layout(){
  const online=last?.ok
  $('storyNav').hidden=!!last?.host
  $('story').hidden=page!=='story'||!online||last?.host
+ document.body.classList.toggle('editing',!$('story').hidden)
  $('connect').hidden=page!=='connect'
  $('models').hidden=page!=='models'||(!online&&!last?.host)
  $('overview').hidden=$('metrics').hidden=page!=='overview'||!online
@@ -178,15 +224,16 @@ function draw(){
  const ratio=window.devicePixelRatio||1
  canvas.width=w*ratio;canvas.height=h*ratio
  const c=canvas.getContext('2d');c.scale(ratio,ratio)
+ const css=getComputedStyle(document.documentElement),tone=k=>css.getPropertyValue('--'+k).trim()
  const now=Date.now(),base=h-25,left=40,right=w-9
- c.font='11px system-ui';c.fillStyle='#9da8b6'
+ c.font='11px system-ui';c.fillStyle=tone('muted')
  for(let n=0;n<=4;n++){
   const y=base-(base-10)*n/4
-  c.fillText(n*25+'%',0,y+4);c.strokeStyle='#2b3038';c.beginPath();c.moveTo(left,y);c.lineTo(right,y);c.stroke()
+  c.fillText(n*25+'%',0,y+4);c.strokeStyle=tone('edge');c.beginPath();c.moveTo(left,y);c.lineTo(right,y);c.stroke()
  }
  for(let i=0;i<=3;i++)c.fillText(i?'-'+i+'m':'Now',right-(right-left)*i/3-(i===3?0:19),h-4)
  let data=false
- for(const [j,color] of [[1,'#c0fa79'],[2,'#92bbff']]){
+ for(const [j,color] of [[1,tone('lime')],[2,tone('blue')]]){
   let prev
   for(const p of points){
    const x=right-(now-p[0])/180000*(right-left),y=base-(base-10)*Math.min(100,Math.max(0,p[j]))/100
@@ -201,7 +248,7 @@ function draw(){
   }
   if(prev){c.beginPath();c.fillStyle=color;c.arc(prev[0],prev[1],3,0,Math.PI*2);c.fill()}
  }
- if(!data||points.length===1){c.fillStyle='#a0a8b6';c.fillText(data?'Collecting samples…':'Waiting for telemetry',left+12,base/2)}
+ if(!data||points.length===1){c.fillStyle=tone('muted');c.fillText(data?'Collecting samples…':'Waiting for telemetry',left+12,base/2)}
 }
 function clearPreview(){
  selected='';$('screen').replaceChildren('Select a completed output');$('recent').replaceChildren()
@@ -363,6 +410,112 @@ async function upscale(Index){
  finally{exporting=false;lockStory()}
 }
 let board=null,editing=-1,storyTimer,storyPending=false,cardKey=''
+$('home').onclick=()=>navigate('overview')
+const steps=['Create','Review','Style & revise','Motion']
+let step=0,look=0,selectedShot=0,viewFile='',notesByFile={},autoReview=false
+try{if(localStorage.getItem('renderlink-theme')==='porcelain')$('theme').value='porcelain'}catch{}
+function paint(){document.documentElement.dataset.theme=$('theme').value}
+$('theme').onchange=()=>{paint();draw();try{localStorage.setItem('renderlink-theme',$('theme').value)}catch{}}
+paint()
+steps.forEach((label,i)=>{
+ const b=node('button',label)
+ b.prepend(node('span','0'+(i+1)))
+ b.onclick=()=>turn(i)
+ $('chapters').append(b)
+})
+function turn(n){
+ step=n
+ for(let i=0;i<4;i++){
+  $('pane'+i).hidden=i!==step
+  $('chapters').children[i].setAttribute('aria-current',i===step?'step':'false')
+ }
+ $('cut').hidden=step===0
+ $('nextPage').hidden=step===3
+ $('nextPage').textContent=steps[step+1]+' →'
+ $('previousPage').textContent='← '+steps[step-1]
+ if(step===2)displayEdit()
+ if(step===3)displayMotion()
+ lockStory()
+ scrollTo(0,0)
+}
+$('previousPage').onclick=()=>turn(step-1)
+$('nextPage').onclick=()=>turn(step+1)
+function thumb(i){
+ const img=node('img','')
+ img.src=storyURL(board.Cards[i].File);img.alt='Image '+(i+1)
+ return img
+}
+function picker(id,indices,current,choose){
+ $(id).replaceChildren(...indices.map(i=>{
+  const b=node('button','')
+  b.append(thumb(i));b.classList.toggle('selected',i===current)
+  b.onclick=()=>choose(i)
+  return b
+ }))
+}
+function displayMotion(){
+ const order=board?.Order||[]
+ if(!order.includes(selectedShot))selectedShot=order[0]
+ $('monitor').hidden=!order.length
+ if(order.length)$('monitor').src=storyURL(board.Cards[selectedShot].File)
+ picker('motionStrip',order,selectedShot,i=>{selectedShot=i;displayMotion();lockStory()})
+}
+function displayEdit(){
+ const ids=(board?.Cards||[]).flatMap((c,i)=>c.File?[i]:[])
+ if(!ids.includes(editing))editing=ids[0]??-1
+ $('emptyEdit').hidden=editing>=0
+ $('editShot').hidden=editing<0
+ if(editing<0)return
+ const {File,Prompt}=board.Cards[editing],prev=board.Undo[editing].File
+ const approved=board.Order?.includes(editing)
+ picker('editStrip',ids,editing,i=>{editing=i;displayEdit();lockStory()})
+ $('editTitle').textContent='Image 0'+(editing+1)
+ $('oldPrompt').textContent=Prompt
+ $('compare').classList.toggle('wide',board.Wide)
+ $('editApproval').textContent=approved?'Unapprove to edit':'Approve this shot'
+ $('editApproval').classList.toggle('selected',!!approved)
+ $('swap').hidden=!prev
+ $('editHelp').textContent=approved?'Unapprove before editing. Approving again adds this shot at the end.':'Save a colour or request an AI revision. Each replaces the current still and keeps one previous version.'
+ if(viewFile!==File){
+  viewFile=File;look=0;$('changeText').value=notesByFile[File]||''
+  $('after').src=storyURL(File)
+  $('looks').replaceChildren(...['Original',...board.Looks.map(l=>l.Name)].map((name,j)=>{
+   const b=node('button',name),img=thumb(editing)
+   img.alt=''
+   if(j)img.style.filter=colourFilter(j,1)
+   b.prepend(img);b.onclick=()=>{look=j;previewLook();lockStory()}
+   return b
+  }))
+ }
+ previewLook()
+}
+function colourFilter(j,amount){
+ const id='matrix'+j+(amount===1?'Full':'Mix')
+ let m=$(id)
+ if(!m){
+  const svg='http://www.w3.org/2000/svg',f=document.createElementNS(svg,'filter')
+  f.id=id;f.setAttribute('color-interpolation-filters','sRGB')
+  m=document.createElementNS(svg,'feColorMatrix')
+  f.append(m);$('filters').append(f)
+ }else m=m.firstChild
+ const values=board.Looks[j-1].Matrix.map((v,k)=>v*amount+([0,6,12].includes(k)?1-amount:0))
+ m.setAttribute('values',values.concat([0,0,0,1,0]).join(' '))
+ return 'url(#'+id+')'
+}
+function previewLook(){
+ if(editing<0)return
+ const previous=!look&&board.Undo[editing].File
+ $('before').src=storyURL(previous||viewFile)
+ $('beforeLabel').textContent=previous?'Previous version':'Current still'
+ $('afterLabel').textContent=look?'Preview · '+board.Looks[look-1].Name:'Current still'
+ $('amountLabel').textContent=$('amount').value+'%'
+ $('after').style.filter=look?colourFilter(look,Number($('amount').value)/100):'none'
+ Array.from($('looks').children).forEach((b,j)=>b.classList.toggle('selected',look===j))
+}
+$('amount').oninput=()=>{previewLook();lockStory()}
+$('editApproval').onclick=()=>storyAction('approve',{Index:editing})
+$('swap').onclick=()=>storyAction('undo',{Index:editing})
+$('keep').onclick=()=>storyAction('colour',{Index:editing,Source:viewFile,Look:board.Looks[look-1].Name,Strength:Number($('amount').value)/100})
 function lockStory(){
  const working=photoLoading||exporting||storyPending||board?.Working
  const order=board?.Order||[]
@@ -371,7 +524,13 @@ function lockStory(){
  $('enhance').disabled=!!working||!$('idea').value.trim()
  $('motion').disabled=!!working||!order.length
  $('animate').disabled=!!working||!order.length||!$('motion').value.trim()
- $('applyEdit').disabled=!!working||!$('changeText').value.trim()
+ const locked=working||editing<0||order.includes(editing)
+ $('applyEdit').disabled=!!locked||!$('changeText').value.trim()
+ $('keep').disabled=!!locked||!look
+ $('swap').disabled=!!locked
+ $('sequenceLabel').textContent=order.length+' approved'
+ $('nextPage').disabled=!!working||(step===1&&!board?.Cards.some(c=>c.File))||(step===2&&!order.length)
+ $('previousPage').disabled=false
  $('approvedCount').textContent=order.length+' approved'
  $('shotOrder').textContent=order.length?'Shot order　'+order.map(n=>'Image '+(n+1)).join(' → ')+'　·　About '+order.length*Number($('clipLength').value)+'s total. Each image starts one shot.':'Approve at least one image. Your selection order sets the shot order.'
 }
@@ -431,6 +590,8 @@ function showBoard(data){
    $('creativity').value=data.Creativity;$('creativity').oninput()
   }
  }
+ const done=autoReview&&!data.Working
+ if(done)autoReview=false
  board=data
  lastTick=performance.now();drawMeter(data.Progress,data.Status)
  $('storyState').textContent=data.Working?'In progress':'Ready'
@@ -456,15 +617,16 @@ function showBoard(data){
     function button(label,fn){const btn=node('button',label);btn.onclick=fn;controls.append(btn)}
     button(rank>=0?'Unapprove':'Approve',()=>{closeEdit();storyAction('approve',{Index:i})})
     button('Save 2× PNG',()=>upscale(i))
-    if(rank<0){
-     button('Revise',()=>{editing=i;$('editTitle').textContent='Revise image '+(i+1);$('oldPrompt').textContent=Prompt;$('editShot').hidden=false;$('changeText').focus();lockStory()})
-     if(data.Undo[i].File)button('Swap back',()=>{closeEdit();storyAction('undo',{Index:i})})
-    }
+    button('Revise',()=>{editing=i;turn(2)})
     card.append(controls)
    }
    $('cards').append(card)
   })
  }
+ $('approvedStrip').replaceChildren(...(data.Order||[]).map(thumb))
+ if(step===2)displayEdit()
+ if(step===3)displayMotion()
+ if(done&&data.Progress?.Done&&!data.Progress.Failed&&step===0)turn(1)
  $('shotLinks').replaceChildren(...(data.Shots||[]).map((s,i)=>storyLink(s,'View shot '+(i+1)+' ↗')))
  lockStory()
 }
@@ -472,7 +634,7 @@ async function storyAction(Action='',options={}){
  if(storyPending)return
  clearTimeout(storyTimer)
  storyPending=true;lockStory()
- const starting=['generate','video','revise'].includes(Action)
+ const starting=['generate','video','revise','colour'].includes(Action)
  if(starting){
   const p={Action,Stage:'Sending request…',Elapsed:0}
   drawMeter(p)
@@ -480,6 +642,7 @@ async function storyAction(Action='',options={}){
  }
  try{
   const data=JSON.parse(await call('story',{Story:{Action,...options}}))
+  if(Action==='generate')autoReview=true
   showBoard(data)
  }catch(e){
   $('storyMessage').textContent=e.message
@@ -491,7 +654,7 @@ async function storyAction(Action='',options={}){
   if(board?.Working)storyTimer=setTimeout(()=>storyAction(),1000)
  }
 }
-function closeEdit(){editing=-1;$('editShot').hidden=true;$('changeText').value=''}
+function closeEdit(){viewFile='';editing=-1;$('editShot').hidden=true;$('changeText').value=''}
 for(const id of ['idea','motion','changeText','clipLength'])$(id).oninput=lockStory
 $('draft').onclick=()=>{
  if(board?.Cards.some(c=>c.File)&&!confirm('Replace this board? Earlier output files stay on disk.'))return
@@ -500,10 +663,11 @@ $('draft').onclick=()=>{
  const References=Engine==='klein'?refs.map(r=>({Photo:r.canvas.toDataURL().split(',')[1],Role:r.role.value,Influence:r.weight.value})):[]
  storyAction('generate',{Engine,References,Photo:Engine!=='klein'&&photo?$('crop').toDataURL().split(',')[1]:null,Angles:angles.map(el=>el.value),Creativity:Number($('creativity').value),Negative:$('negative').value,Text:$('idea').value,Wide:$('aspect').value==='wide'})
 }
-$('cancelEdit').onclick=closeEdit
+$('changeText').oninput=()=>{notesByFile[viewFile]=$('changeText').value;lockStory()}
+turn(0)
 $('applyEdit').onclick=()=>{
  const changes={Negative:$('negative').value,Creativity:Number($('creativity').value),Index:editing,Text:$('changeText').value,Strength:Number($('strength').value)}
- closeEdit();storyAction('revise',changes)
+ storyAction('revise',changes)
 }
 $('animate').onclick=()=>storyAction('video',{Quality:$('quality').value,Grade:$('grade').value,Text:$('motion').value,Seconds:Number($('clipLength').value)})
 $('reveal').onclick=()=>storyAction('reveal')

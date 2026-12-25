@@ -95,5 +95,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v2.0.0-rc.10 >/dev/null 2>&1; then exit 0; fi
-          gh release create v2.0.0-rc.10 RenderLink-Mac.zip RenderLink-Windows.zip --target "$GITHUB_SHA" --prerelease --title "RenderLink RC10 | Live progress and render time" --notes "Update the Mac app while idle. Your RC9 Windows server can stay installed. Storyboard shows the current shot, stage, elapsed time and estimated remaining Windows render time. Timing adjusts as samples and shots finish. The Mac may need extra time to transfer and join clips. The bar reaches 100% after saving. Live event availability depends on ComfyUI. Apple Silicon ad hoc signature without notarization. Windows unsigned."
+          if gh release view v2.0.0-rc.11 >/dev/null 2>&1; then exit 0; fi
+          gh release create v2.0.0-rc.11 RenderLink-Mac.zip RenderLink-Windows.zip --target "$GITHUB_SHA" --prerelease --title "RenderLink RC11 | Four-page Storyboard, Ember and Porcelain" --notes "Update the Mac app while idle. Windows RC9 or RC10 remains compatible. Choose Ember or Porcelain in the header. Create, Review, Style and revise, and Motion now have separate pages. Compare seven colour looks, keep a graded still or request an AI revision, then approve in playback order. Apple Silicon ad hoc signature without notarization. Windows unsigned."

@@ -32,12 +32,12 @@ type board struct {
 }
 type storyRequest struct {
 	photoOptions
-	Photo          []byte
-	References     []reference
-	Action, Text   string
-	Index, Seconds int
-	Wide           bool
-	Strength       float64
+	Photo                      []byte
+	References                 []reference
+	Action, Text, Look, Source string
+	Index, Seconds             int
+	Wide                       bool
+	Strength                   float64
 }
 
 var storyLock sync.Mutex
@@ -83,7 +83,10 @@ func sendBoard(w http.ResponseWriter, b board) {
 		v := b.meter.snapshot(time.Now())
 		b.Progress = &v
 	}
-	json.NewEncoder(w).Encode(b)
+	json.NewEncoder(w).Encode(struct {
+		board
+		Looks []colourLook
+	}{b, colourLooks})
 }
 func storyControl(w http.ResponseWriter, r *http.Request, p Pair, a storyRequest) {
 	if host || !valid(p) || unavailable {
@@ -158,12 +161,17 @@ func storyControl(w http.ResponseWriter, r *http.Request, p Pair, a storyRequest
 		} else {
 			b.Order = append(append([]int{}, b.Order...), i)
 		}
-	case "undo", "revise":
+	case "undo", "revise", "colour":
 		if approved(b, i) {
 			fail("Unapprove this image before changing it.")
 			return
 		}
-		if a.Action == "undo" {
+		if a.Action == "colour" {
+			if a.Source == "" || a.Source != b.Cards[i].File || findLook(a.Look) == nil || a.Strength <= 0 || a.Strength > 1 {
+				fail("Choose a current still, colour and strength.")
+				return
+			}
+		} else if a.Action == "undo" {
 			if b.Undo[i].File == "" {
 				fail("No previous version.")
 				return
@@ -366,6 +374,9 @@ func copyShot(ctx context.Context, p Pair, file, dst string) error {
 func runStory(b *board, p Pair, a storyRequest) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Hour)
 	defer cancel()
+	if a.Action == "colour" {
+		return colourShot(ctx, b, p, a)
+	}
 	if a.Action == "revise" {
 		a.Engine = b.Engine
 		if a.Engine == "exact" {
@@ -500,7 +511,7 @@ func runMovie(ctx context.Context, b *board, p Pair, a storyRequest) error {
 	}
 	tool := filepath.Join(filepath.Dir(exe), "StoryExport")
 	if _, e = os.Stat(tool); e != nil {
-		return errors.New("Use the packaged RC10 Mac app for MP4 export.")
+		return errors.New("Use the packaged RC11 Mac app for MP4 export.")
 	}
 	dest := movieDir()
 	if e = os.MkdirAll(dest, 0700); e != nil {

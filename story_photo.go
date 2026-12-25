@@ -45,6 +45,10 @@ func uploadReference(ctx context.Context, p Pair, data []byte, wide, flexible bo
 	if err != nil {
 		return "", errors.New("Invalid reference PNG.")
 	}
+	return uploadPixels(ctx, p, img)
+}
+func uploadPixels(ctx context.Context, p Pair, img image.Image) (string, error) {
+	var err error
 	name := "RenderLink-" + random() + ".png"
 	form := new(photoForm)
 	writer := multipart.NewWriter(&form.Buffer)
@@ -134,22 +138,9 @@ func exportPhoto(w http.ResponseWriter, r *http.Request, p Pair, file string) {
 		return
 	}
 	defer upscaleLock.Unlock()
-	q := url.Values{"filename": {urlpath.Base(file)}, "type": {"output"}, "subfolder": {"RenderLink/Story"}}
-	res, err := storyHTTP(r.Context(), p, "/view?"+q.Encode(), nil)
+	img, err := storyPixels(r.Context(), p, file)
 	if err != nil {
 		http.Error(w, err.Error(), 502)
-		return
-	}
-	defer res.Body.Close()
-	raw, err := io.ReadAll(io.LimitReader(res.Body, 12<<20))
-	cfg, e := png.DecodeConfig(bytes.NewReader(raw))
-	if err != nil || e != nil || cfg.Width > 1344 || cfg.Height > 1344 || cfg.Width*cfg.Height > 768*1344 {
-		http.Error(w, "Expected a storyboard PNG on Windows.", 422)
-		return
-	}
-	img, e := png.Decode(bytes.NewReader(raw))
-	if e != nil {
-		http.Error(w, "Incomplete PNG on Windows.", 422)
 		return
 	}
 	result := lite2x(r.Context(), img)
@@ -158,4 +149,23 @@ func exportPhoto(w http.ResponseWriter, r *http.Request, p Pair, file string) {
 	}
 	w.Header().Set("Content-Type", "image/png")
 	png.Encode(w, result)
+}
+
+func storyPixels(ctx context.Context, p Pair, file string) (image.Image, error) {
+	q := url.Values{"filename": {urlpath.Base(file)}, "type": {"output"}, "subfolder": {"RenderLink/Story"}}
+	res, err := storyHTTP(ctx, p, "/view?"+q.Encode(), nil)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(res.Body, 12<<20))
+	cfg, e := png.DecodeConfig(bytes.NewReader(raw))
+	if err != nil || e != nil || cfg.Width > 1344 || cfg.Height > 1344 || cfg.Width*cfg.Height > 768*1344 {
+		return nil, errors.New("Expected a storyboard PNG on Windows.")
+	}
+	img, e := png.Decode(bytes.NewReader(raw))
+	if e != nil {
+		return nil, errors.New("Incomplete PNG on Windows.")
+	}
+	return img, nil
 }

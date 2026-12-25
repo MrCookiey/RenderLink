@@ -1,23 +1,23 @@
-RenderLink 2.0 RC10   |   Windows 11 x64 + Apple Silicon Mac
+RenderLink 2.0 RC11   |   Windows 11 x64 + Apple Silicon Mac
 ============================================================
 Use both apps on a trusted home network. Each opens a local dashboard in your
 default browser. No Python, SSH, or terminal setup is needed. These builds
 have no verified publisher signature or Apple notarization. If blocked, keep
 your protections on and review or build the supplied source before use.
 
-LIVE PROGRESS (RC10)
-If Windows already runs RC9, replace only the Mac app while idle.
+LIVE PROGRESS (RC11)
+If Windows already runs RC9 or RC10, replace only the Mac app while idle.
 Generate video shows the shot, stage, approximate sequence progress and elapsed
-time below the button. After enough samples, the estimate covers the remaining
+time in Motion. After enough samples, the estimate covers the remaining
 Windows render across all selected shots. The Mac transfer and final export can
 add time. Leave both apps running. A slow stage can change the estimate.
 If live steps are unavailable, the bar advances at shot boundaries. Check
 Render studio for queued work before retrying. 100% means the file was saved.
-Generate 4 images and revisions also show progress under the image controls.
+Generate 4 images and revisions also show progress above the image controls.
 
-STORYBOARD ON MAC (RC10)
+STORYBOARD ON MAC (RC11)
 For older builds, quit both apps when idle and replace both with
-the RC10 builds. Keep ComfyUI and your models. Wait for CUDA ONLINE.
+the RC11 builds. Keep ComfyUI and your models. Wait for CUDA ONLINE.
 1. Open Storyboard. Choose FLUX.2 Klein for a new scene, RealVisXL for
    restyling, or Animate my photo to approve a single crop directly.
    For Klein, start with two clear views of the same subject. Add up to six
@@ -31,7 +31,12 @@ the RC10 builds. Keep ComfyUI and your models. Wait for CUDA ONLINE.
    If prompted, click Review missing models and check the links and licenses
    before Download on Windows. Klein needs about 12.45 GB for three files.
    Refresh ComfyUI and retry. Use recent ComfyUI with native FLUX.2 nodes.
-3. Revise individual cards or swap back. Approve favorites in shot order.
+3. In Review choose Revise to open Style & revise. Keep colour saves a new
+   still and leaves a copy in ComfyUI/input. AI revision uses the saved still.
+   Swap back restores the last version. Unapprove to edit, then approve in
+   playback order. Reapproval places the shot last. Open Motion to continue.
+   The Ember and Porcelain theme menu only changes the dashboard.
+   The RenderLink arrow returns to the workspace.
    Use Save 2× PNG for a separate enlarged still on your Mac.
 4. Describe motion and try one approved image for one second.
    Draft uses the original fast Wan 14B workflow. Cinematic uses 20 steps
@@ -103,7 +108,7 @@ WINDOWS FIRST
    to the Mac, ideally by USB. Treat it like a password.
 
 MAC
-Use RenderLink-Mac.zip and RenderLink-Windows.zip from v2.0.0-rc.10.
+Use RenderLink-Mac.zip and RenderLink-Windows.zip from v2.0.0-rc.11.
 If macOS reports damage, stop. Discard only the affected app. Keep your
 pairing file private and leave security settings unchanged. The Mac package
 workflow verifies the extracted app on Apple Silicon before publishing.

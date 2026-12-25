@@ -1,10 +1,14 @@
-# RenderLink 2.0.0-rc.10
+# RenderLink 2.0.0-rc.11
 
 Run ComfyUI on Windows 11 x64 and work from Apple Silicon over your trusted home network. Both dashboards run in the default browser. This is an unsigned release candidate. The Mac app has not been notarized.
 
 Start with [setup and troubleshooting](START-HERE.txt). The [Reels Factory source companion](integrations/ReelsFactory/README.txt) is optional.
 
 ## Storyboard on Mac
+
+RC11 splits Storyboard into **Create → Review → Style & revise → Motion**. Use the top bar to switch pages and the RenderLink arrow to return to the workspace. Ember (orange) and Porcelain (white and blue) change the dashboard only. Your browser remembers the choice when local storage is available.
+
+On Style & revise, select an unapproved frame. Compare a look, adjust the strength and click **Keep colour** to save a new PNG using the Mac and ComfyUI on Windows. The uploaded copy stays in ComfyUI/input. **Revise this image** runs a separate AI edit on the saved still. **Swap back** exchanges the two latest versions. Approve the result to use it in Motion. Reapproving adds it to the end of the shot order. A preview alone never changes the video input.
 
 With the PC showing CUDA ONLINE, open **Storyboard** on the Mac. Write a scene description, generate four stills, revise individual images, and approve your choices in shot order. Enter a separate motion prompt to animate only the approved stills.
 
