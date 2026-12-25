@@ -57,12 +57,23 @@ jobs:
           "$ff" -loglevel error -f lavfi -i color=blue:s=480x832:r=16:d=1 -c:v libx264 blue.mp4
           "$helper" scale red.mp4 first.mp4
           "$helper" scale blue.mp4 second.mp4
-          "$helper" scale red.mp4 graded.mp4 compact warm
+          echo "Checking Compact grade"
+          "$ff" -loglevel error -f lavfi -i color=red:s=704x1280:r=24:d=1 -c:v libx264 compact.mp4
+          "$helper" scale compact.mp4 graded.mp4 compact warm
+          "$ff" -hide_banner -i graded.mp4 -f null -
           "$ff" -loglevel error -i graded.mp4 -f rawvideo -pix_fmt rgb24 graded.rgb
-          test "$(stat -f %z graded.rgb)" -eq $((24*720*1280*3))
+          "$RUNNER_TEMP/bridge-test/bin/python" - <<'PY'
+          from pathlib import Path
+          data = Path("graded.rgb").read_bytes()
+          print("Graded RGB bytes",len(data))
+          assert len(data) == 24*720*1280*3
+          assert data[0] > 180 and data[-3] > 180
+          PY
+          echo "Checking Ultra passthrough"
           "$ff" -loglevel error -f lavfi -i color=blue:s=1080x1920:r=32:d=1 -c:v libx264 ultra.mp4
           "$helper" scale ultra.mp4 native.mp4 ultra natural
           cmp ultra.mp4 native.mp4
+          echo "Checking shot order"
           "$helper" join final.mp4 first.mp4 second.mp4
           "$ff" -loglevel error -i final.mp4 -f rawvideo -pix_fmt rgb24 frames.rgb
           "$RUNNER_TEMP/bridge-test/bin/python" - <<'PY'
