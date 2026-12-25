@@ -22,11 +22,15 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu = NSMenu()
         let app = NSMenu()
-        menu.addItem(NSMenuItem()).submenu = app
+        let appItem = NSMenuItem()
+        menu.addItem(appItem)
+        appItem.submenu = app
         app.addItem(withTitle: "Hide RenderLink", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         app.addItem(withTitle: "Quit RenderLink", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let edit = NSMenu(title: "Edit")
-        menu.addItem(NSMenuItem()).submenu = edit
+        let editItem = NSMenuItem()
+        menu.addItem(editItem)
+        editItem.submenu = edit
         for (title, key, action) in [("Undo","z","undo:"),("Redo","Z","redo:"),("Cut","x","cut:"),("Copy","c","copy:"),("Paste","v","paste:"),("Select All","a","selectAll:")] {
             edit.addItem(withTitle: title, action: NSSelectorFromString(action), keyEquivalent: key)
         }

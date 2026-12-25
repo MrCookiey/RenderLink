@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/mac.yml']
+    paths: ['.github/workflows/mac.yml', 'apple/Desktop.swift', 'desktop/**', 'build.sh']
 permissions:
   contents: read
 jobs:
@@ -74,7 +74,7 @@ jobs:
           codesign --verify --strict --verbose=2 "$app"
           test -f unpacked/RenderLink-Bridge/manifest.json
           test -f unpacked/ReelsFactory/README.txt
-          for tool in RenderLink RenderLinkCore StoryExport; do xcrun lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/$tool"; done
+          for tool in RenderLink RenderLinkCore StoryExport; do xcrun lipo "$app/Contents/MacOS/$tool" -verify_arch arm64 x86_64; done
           helper="$app/Contents/MacOS/StoryExport"
           codesign --verify --strict "$helper"
           ff=$("$RUNNER_TEMP/bridge-test/bin/python" -c 'import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())')
