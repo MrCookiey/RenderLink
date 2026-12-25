@@ -98,10 +98,10 @@ button.primary,.btn.primary,#go{color:var(--on)}nav .active,button.selected,#car
 @media(max-width:1100px){.editing #badge{display:none}.editing #chapters{gap:10px}.workbench{grid-template-columns:1fr 1fr}}
 @media(max-width:940px){.editing #chapters{order:3;width:100%;justify-content:space-between}.workbench{grid-template-columns:1fr;gap:16px}.compare img,#monitor{max-height:42vh}.editing #badge{display:inline-flex}}
 @media(max-width:580px){.editing #badge,#chapters span,#cut .strip{display:none}#chapters button{font-size:13px}.editing #home{font-size:16px}#story h2{font-size:34px}#cards{gap:6px}#cards article{padding:6px}#story button.primary{padding:11px}#looks{gap:4px}#looks button{font-size:11px}#cut{gap:6px}#cut button{font-size:12px;padding:9px}}
-</style><nav><b><i></i>RenderLink</b><small>WORKSPACE</small><div><button data-page="overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button><button id=storyNav hidden data-page="story"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16M2 12h20"/></svg>Storyboard</button><button data-page="outputs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M10 9l5 3-5 3z"/></svg>Render studio</button><button data-page="models"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>Models</button><button data-page="connect"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6 M8 10l-3 3a4 4 0 0 0 6 6l3-3 M16 14l3-3a4 4 0 0 0-6-6l-3 3"/></svg>Connection</button></div><div class=bottom><button id=quit>Quit RenderLink</button><small>v2.0　/　RC11</small></div></nav>
+</style><nav><b><i></i>RenderLink</b><small>WORKSPACE</small><div><button data-page="overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button><button id=storyNav hidden data-page="story"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16M2 12h20"/></svg>Storyboard</button><button data-page="outputs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M10 9l5 3-5 3z"/></svg>Render studio</button><button data-page="models"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>Models</button><button data-page="connect"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6 M8 10l-3 3a4 4 0 0 0 6 6l3-3 M16 14l3-3a4 4 0 0 0-6-6l-3 3"/></svg>Connection</button></div><div class=bottom><button id=quit>Quit RenderLink</button><small>v2.0　/　RC12</small></div></nav>
 <main><header><button id=home title="Back to workspace"><i></i>RenderLink　←</button><div id=chapters aria-label="Storyboard pages"></div><small id=role>LOCAL NETWORK</small><div class=row><select id=theme aria-label="Page theme"><option value=ember>Ember</option><option value=porcelain>Porcelain</option></select><small class=pill id=badge>CHECKING</small><a class="primary btn" hidden id=open href="http://127.0.0.1:8188" target=_blank rel=noreferrer>Open ComfyUI ↗</a></div></header>
 <h1 id=title>Connecting…</h1><p id=device></p><p id=note role=status></p>
-<div id=offline hidden><section>Connect your devices and start ComfyUI to use this view. <button id=setup>Open connection</button></section></div>
+<button id=suggested hidden>Review suggested model links</button><div id=offline hidden><section>Connect your devices and start ComfyUI to use this view. <button id=setup>Open connection</button></section></div>
 <div id=story hidden>
 <div class="row spread"><small>WINDOWS · FLUX.2 / REALVISXL + WAN 2.2　 /　 MAC · HD EXPORT</small><span id=storyState class=pill>Ready</span></div>
 <div id=imageMeter class=renderMeter hidden></div>
@@ -184,12 +184,7 @@ button.primary,.btn.primary,#go{color:var(--on)}nav .active,button.selected,#car
 <label>SHA-256<input id=hash maxlength=64></label><button id=download>Download and verify</button></details></section>
 </div></main>
 <script>
-const $=s=>document.getElementById(s),sec=location.hash.slice(1);
-// Launching again can change only the fragment of an existing tab.
-// Reload the dashboard so the new session starts with no stale state or requests.
-window.addEventListener('hashchange',()=>{
- if(location.hash.slice(1)!==sec)location.reload()
-})
+const $=s=>document.getElementById(s),sec=/*desktop-key*/'';
 async function call(action,data={}){
  const res=await fetch('/'+action,{method:'POST',headers:{'X-Control':sec},body:JSON.stringify(data)})
  if(!res.ok)throw Error(await res.text());return await res.text()
@@ -271,7 +266,7 @@ async function refresh(){
  if(!last||(!last.ok&&s.ok&&page==='connect'))page=s.ok?'overview':'connect'
  if(!s.ok||s.ip!==last?.ip){points=[];clearPreview()}
  if(page==='story'&&!last?.ok&&s.ok)storyAction()
- last=s;layout();if(!$("models").hidden){wanCheck();if(routeWatch)transfer()}
+ last=s;layout();document.documentElement.dataset.ready="yes";if(!$("models").hidden){wanCheck();if(routeWatch)transfer()}
  $('library').hidden=!s.host&&!s.ok;$('modelForm').hidden=!s.host;$('download').disabled=s.busy
  if(s.ok){monitor(id);if(!scanned){scan();scanned=true}}else{scanned=false;$('inventory').textContent='Start ComfyUI to see installed models.'}
  $('win').hidden=!s.host;$('mac').hidden=s.host;
@@ -402,10 +397,18 @@ async function upscale(Index){
  try{
   const res=await fetch('/story',{method:'POST',headers:{'X-Control':sec},body:JSON.stringify({Story:{Action:'upscale',Index}})})
   if(!res.ok)throw Error(await res.text())
+  const blob=await res.blob()
+  if(window.webkit?.messageHandlers?.savePNG){
+   const reader=new FileReader()
+   reader.onload=()=>window.webkit.messageHandlers.savePNG.postMessage(reader.result.split(',')[1])
+   reader.readAsDataURL(blob)
+   $('storyMessage').textContent='Choose where to save your 2× PNG.'
+   return
+  }
   const link=document.createElement('a')
-  link.href=URL.createObjectURL(await res.blob());link.download='RenderLink-'+board.Cards[Index].File.split('/').pop().slice(0,-4)+'-2x.png'
+  link.href=URL.createObjectURL(blob);link.download='RenderLink-'+board.Cards[Index].File.split('/').pop().slice(0,-4)+'-2x.png'
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
-  $('storyMessage').textContent='2× PNG sent to your Mac browser downloads.'
+  $('storyMessage').textContent='2× PNG prepared. Choose where to save it.'
  }catch(e){$('storyMessage').textContent=e.message}
  finally{exporting=false;lockStory()}
 }
@@ -706,14 +709,24 @@ function reviewModels(values){
 }
 $('reviewLinks').onclick=()=>reviewModels($('modelLinks').value.trim().split(/\s+/))
 $('modelLinks').oninput=()=>{$('routeList').replaceChildren();pendingModels=[];$('routeStart').disabled=true}
-window.addEventListener('renderlink-review',e=>{
+// Extension suggestions never initiate downloads or overwrite the current work.
+let incoming=[]
+setInterval(async()=>{
+ if(!last?.ok||last.host||closed||incoming.length)return
+ try{
+  incoming=JSON.parse(await call('inbox'))
+  $('suggested').hidden=!incoming.length
+ }catch{}
+},2500)
+$('suggested').onclick=()=>{
  if(!last||!(last.host||last.ok))return
- const urls=JSON.parse(e.detail)
+ if($('modelLinks').value.trim()&&!confirm('Replace the links in Models with the new suggestions?'))return
+ const urls=incoming;incoming=[];$('suggested').hidden=true
  navigate('models')
  $('modelLinks').value=urls.join('\n')
  reviewModels(urls)
  $('routeList').scrollIntoView({block:'center'})
-})
+}
 let routeWatch=false
 async function transfer(items){
  if(routeSending)return
@@ -796,9 +809,10 @@ $('quit').onclick=async()=>{
  if(board?.Working){alert('Wait for the storyboard job to finish.');return}
  if(!confirm('Quit RenderLink? A managed ComfyUI will stop if idle.'))return
  try{try{await call('quit')}catch(e){if(!confirm(e.message+' Quit the bridge only and leave ComfyUI running?'))return;await call('quit',{Leave:true})}
- closed=true;document.body.innerHTML='<h1>RenderLink stopped</h1>You can close this tab.'}catch(e){alert(e.message)}
+ closed=true;document.body.innerHTML='<h1>RenderLink stopped</h1>Closing the desktop window…'}catch(e){alert(e.message)}
 }
 window.addEventListener('resize',draw)
 document.addEventListener('visibilitychange',()=>{if(!closed&&!document.hidden)refresh()})
+window.requestDesktopQuit=()=>$('quit').click()
 refresh();setInterval(()=>{if(!closed&&!document.hidden)refresh()},6500)
 </script></html>

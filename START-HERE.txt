@@ -1,12 +1,13 @@
-RenderLink 2.0 RC11   |   Windows 11 x64 + Apple Silicon Mac
+RenderLink 2.0 RC12   |   Windows 11 x64 + Apple Silicon Mac
 ============================================================
-Use both apps on a trusted home network. Each opens a local dashboard in your
-default browser. No Python, SSH, or terminal setup is needed. These builds
-have no verified publisher signature or Apple notarization. If blocked, keep
-your protections on and review or build the supplied source before use.
+Finish all renders and quit the old RenderLink on each computer first.
+Use both desktop apps on a trusted home network. No browser tab is required.
+The Windows package is unsigned. The Mac uses ad hoc signing without Apple
+notarization. If blocked, keep security settings on. Save your existing
+model and configuration folders separately from the application files.
 
-LIVE PROGRESS (RC11)
-If Windows already runs RC9 or RC10, replace only the Mac app while idle.
+LIVE PROGRESS (RC12)
+Update both apps to get the desktop windows on both computers.
 Generate video shows the shot, stage, approximate sequence progress and elapsed
 time in Motion. After enough samples, the estimate covers the remaining
 Windows render across all selected shots. The Mac transfer and final export can
@@ -15,9 +16,9 @@ If live steps are unavailable, the bar advances at shot boundaries. Check
 Render studio for queued work before retrying. 100% means the file was saved.
 Generate 4 images and revisions also show progress above the image controls.
 
-STORYBOARD ON MAC (RC11)
+STORYBOARD ON MAC (RC12)
 For older builds, quit both apps when idle and replace both with
-the RC11 builds. Keep ComfyUI and your models. Wait for CUDA ONLINE.
+the RC12 builds. Keep ComfyUI and your models. Wait for CUDA ONLINE.
 1. Open Storyboard. Choose FLUX.2 Klein for a new scene, RealVisXL for
    restyling, or Animate my photo to approve a single crop directly.
    For Klein, start with two clear views of the same subject. Add up to six
@@ -69,20 +70,14 @@ New downloads require a matching SHA-256. Existing nonempty files are
 skipped. Keep Windows running. Refresh ComfyUI when the transfer finishes.
 
 OPTIONAL BROWSER BRIDGE ON MAC
-For Wan 2.2 14B Image to Video use Bridge 2.0.7 or later. To update RC6,
-replace the three files in the existing extension folder, click Reload on
-the extension card, then refresh the dashboard and ComfyUI. The desktop
-apps can stay on RC6. Check all six model entries before submitting.
-Keep RenderLink-Bridge in a permanent folder. In Chrome visit
-chrome://extensions, turn on Developer mode, click Load unpacked and choose
-the folder containing manifest.json. Reload RenderLink, ComfyUI and Hugging
-Face. Keep one connected dashboard open at 127.0.0.1:18444 in this browser.
-The extension runs on huggingface.co and 127.0.0.1. Its handlers use the
-dashboard and local ComfyUI port 8188. No pairing file goes into Chrome.
-Use a regular left click. On the English Wan 2.1 template click Download
-assets & open or an individual download arrow. The bulk action opens the
-workflow for editing. Wait for the Windows download before running it.
-Hugging Face public model download links also open the dashboard review.
+You can paste public model URLs into Models directly in the desktop app.
+For optional browser integration, keep RenderLink-Bridge in a permanent
+folder. In Chrome visit chrome://extensions, enable Developer mode and
+choose Load unpacked. Select the folder containing manifest.json.
+Open http://127.0.0.1:18444/ in that browser as a link receiver only.
+Click Review suggested model links in the paired Mac app and verify each
+source and destination before choosing Download on Windows. The browser
+receiver cannot start downloads. Close that tab when done.
 Confirm with Download on Windows. Unsupported templates, localized labels,
 different frontend versions and custom download buttons may be missed.
 Only model files are routed. Use the paste option for unsupported buttons.
@@ -93,6 +88,10 @@ the Mac are unaffected.
 
 WINDOWS FIRST
 1. Extract the Windows ZIP into a permanent folder and open RenderLink.exe.
+   Keep all extracted files together. Do not run RenderLinkCore.exe by hand.
+   If WebView2 is missing, install Microsoft's Evergreen Runtime from
+   https://developer.microsoft.com/microsoft-edge/webview2/
+   RenderLinkCore.exe now handles connections for the desktop window.
    Allow Windows Firewall access only on your trusted private network. If
    prompted about Python, ComfyUI itself only needs loopback. Do not forward
    ports on your router. Keep Windows awake throughout your session.
@@ -108,7 +107,7 @@ WINDOWS FIRST
    to the Mac, ideally by USB. Treat it like a password.
 
 MAC
-Use RenderLink-Mac.zip and RenderLink-Windows.zip from v2.0.0-rc.11.
+Use RenderLink-Mac.zip and RenderLink-Windows.zip from v2.0.0-rc.12.
 If macOS reports damage, stop. Discard only the affected app. Keep your
 pairing file private and leave security settings unchanged. The Mac package
 workflow verifies the extracted app on Apple Silicon before publishing.
@@ -130,8 +129,8 @@ signature verification passes. Linux cross-builds need macOS packaging.
 
 LATER
 Open both apps. Windows starts the saved portable copy and the Mac reuses
-its pairing. Use Quit RenderLink on both dashboards when done. Closing a
-tab leaves the service running. Reopen the dashboard from browser history.
+its pairing. Minimize to continue rendering. Closing the main window asks
+to quit. Open ComfyUI launches an additional window inside the app.
 Quit stops ComfyUI only if RenderLink launched it. Wait for jobs to finish.
 If the address changes use PC address changed? on Mac or export again.
 
@@ -141,7 +140,7 @@ success. This closes bridge connections. Jobs already on the PC may continue.
 If saving fails, close RenderLink until settings can be written. The server accepts private IPv4 or loopback clients on TCP
 18443 with a random credential over TLS 1.3. Mac checks the pinned PC key.
 The Mac bridge on loopback 8188 can be used by other local software.
-Keep the dashboard URL private. Its local port is 18444 on each machine.
+The private desktop interface uses loopback port 18444 on each machine.
 Keep both computers off guest Wi-Fi and check private firewall access.
 If port 8188 is occupied on Mac, quit the other service first and relaunch.
 If installation fails, check disk space, install 7-Zip or use manual setup.
@@ -184,22 +183,14 @@ FIRST HARDWARE TEST
    on Windows, confirm Mac access stops, then re-pair with a fresh file.
 
 TEST SCOPE
-Cross-compiled on Linux. Tested with a mock GPU/API and simulated local
-network, including browser pairing, HTTP and WebSocket forwarding. Native
-launch, Windows installer, real GPU and home firewall remain unverified.
-For source builds use Go 1.26.5 and run sh build.sh in the source folder.
-
-RC4 UPDATE
-Finish renders and quit both apps before replacing them. Keep settings
-and existing models. Open the new Windows build, then the new Mac app.
-Use the dashboard opened by the app. Close old tabs from previous versions.
-If the browser reuses an RC4 tab, it reloads when the session URL changes.
-For the silent video timing fix, use the updated ReelsFactory directory
-from this Mac ZIP. Existing exports are unchanged.
+The automated tests simulate pairing and rendering. Desktop release checks
+launch the packaged windows on Mac and Windows. Test your actual GPU, local
+network and firewall with a short job before a longer render.
+See README.md for platform-specific source build instructions.
 
 WORKSPACE
 Use Connection for setup, pairing and address changes. Overview plots GPU
-load and VRAM as percentages over the last three minutes of the open tab.
+load and VRAM as percentages over the last three minutes of the open window.
 Readings arrive about every 6.5 seconds while visible. Gaps indicate missing
 samples. Render studio lists recent ComfyUI output files with inline playback
 for supported formats. Select Open file for external viewing. Use Models

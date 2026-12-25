@@ -13,3 +13,5 @@ session
 __pycache__/
 node_modules/
 .coverage
+/desktop/bin/
+/desktop/obj/

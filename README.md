@@ -1,12 +1,14 @@
-# RenderLink 2.0.0-rc.11
+# RenderLink 2.0.0-rc.12
 
-Run ComfyUI on Windows 11 x64 and work from Apple Silicon over your trusted home network. Both dashboards run in the default browser. This is an unsigned release candidate. The Mac app has not been notarized.
+Run ComfyUI on Windows 11 x64 and work from Apple Silicon over your trusted home network. Launch **RenderLink.exe** from the fully extracted Windows folder, then **RenderLink.app** on the Mac. Each desktop window starts its own Go engine. The interface uses WinForms with WebView2 on Windows and AppKit with WKWebView on macOS. No browser tab or hosted service is required. Open ComfyUI and local previews use secondary windows. Windows is unsigned. The Mac uses ad hoc signing without notarization.
+
+Wait for renders to finish and quit any older version before updating. Keep your existing model folders and pairing settings. Windows may ask about the new RenderLinkCore.exe firewall identity. Use private networks only. Minimize the main window to keep the connection active. Closing it requests a safe shutdown. Only the optional model-link extension uses a browser receiver at http://127.0.0.1:18444/. Review suggested links in the app.
 
 Start with [setup and troubleshooting](START-HERE.txt). The [Reels Factory source companion](integrations/ReelsFactory/README.txt) is optional.
 
 ## Storyboard on Mac
 
-RC11 splits Storyboard into **Create → Review → Style & revise → Motion**. Use the top bar to switch pages and the RenderLink arrow to return to the workspace. Ember (orange) and Porcelain (white and blue) change the dashboard only. Your browser remembers the choice when local storage is available.
+RC11 splits Storyboard into **Create → Review → Style & revise → Motion**. Use the top bar to switch pages and the RenderLink arrow to return to the workspace. Ember (orange) and Porcelain (white and blue) change the dashboard only. The desktop profile remembers the choice when local storage is available.
 
 On Style & revise, select an unapproved frame. Compare a look, adjust the strength and click **Keep colour** to save a new PNG using the Mac and ComfyUI on Windows. The uploaded copy stays in ComfyUI/input. **Revise this image** runs a separate AI edit on the saved still. **Swap back** exchanges the two latest versions. Approve the result to use it in Motion. Reapproving adds it to the end of the shot order. A preview alone never changes the video input.
 
@@ -49,7 +51,7 @@ Model sources: [Klein](https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-
 
 ## Reproduce
 
-From this folder with Go 1.26.5 and a POSIX shell, run `sh build.sh`. This runs Go tests and vet and builds both applications. For race checks on Linux with a C compiler, run `go test -race -cover .` separately.
+Use Go 1.26.5. On an Apple Silicon Mac with Xcode installed, run `sh build.sh` to test, vet, compile and sign the Mac bundle. On Windows 11 x64 with .NET 8 SDK and WebView2 Evergreen Runtime, run `./desktop/build.ps1` in PowerShell to package the desktop client with its engine and runtime. Linux builds from build.sh contain only the engines. The release workflow extracts and launches both packaged apps with `--smoke` before publishing. For race checks on Linux with a C compiler, run `go test -race -cover .` separately.
 
 For the simulated browser test use a disposable Linux environment, free loopback ports 8188, 8189 and 18443–18445, Python Playwright, FFmpeg and Chromium. Run `CHROMIUM=/path/to/chromium sh tests/browser.sh`. The harness uses loopback in place of a private PC address and simulated GPU responses.
 

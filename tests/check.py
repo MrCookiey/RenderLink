@@ -9,10 +9,10 @@ def simulator():
  def launch():
   nonlocal client
   with open('mac.url','w') as f:
-   client=subprocess.Popen(['./macsim'],env=dict(os.environ,HOME=str(Path("temp").resolve()),XDG_CONFIG_HOME=str(Path('temp').resolve())),stdout=f)
+   client=subprocess.Popen(['./macsim','--desktop'],stdin=subprocess.PIPE,env=dict(os.environ,HOME=str(Path("temp").resolve()),XDG_CONFIG_HOME=str(Path('temp').resolve())),stdout=f)
   for _ in range(150):
    url=Path('mac.url').read_text().strip()
-   if url:return url
+   if url:return 'http://127.0.0.1:18445/#'+url
    time.sleep(.02)
   raise RuntimeError('Client failed to launch')
  def restart():
@@ -28,11 +28,18 @@ def simulator():
 with simulator() as (initial,restart), sync_playwright() as sp:
  b=sp.chromium.launch(executable_path=__import__('os').getenv('CHROMIUM'),args=['--no-sandbox'])
  p=b.new_page();errors=[];p.on('pageerror',lambda e:errors.append(e));p.set_default_timeout(3500)
- p.goto(open('demo.url').read());p.click('[data-page=connect]');p.wait_for_selector('#win');print(p.locator('body').inner_text())
+ def desktop(url):
+  origin,key=url.split('#')
+  assert len(key)==64
+  p.unroute(origin)
+  p.route(origin,lambda route:route.continue_(headers={**route.request.headers,'X-Control':key}))
+  p.goto(origin)
+  p.wait_for_selector('html[data-ready=yes]',state='attached',timeout=8000)
+ desktop(open('demo.url').read());p.click('[data-page=connect]');p.wait_for_selector('#win');print(p.locator('body').inner_text())
  if p.is_disabled("#export"):p.evaluate("document.querySelector('#ips').add(new Option('192.168.2.25','192.168.2.25'));document.querySelector('#export').disabled=false")
  with p.expect_download() as d:p.click('#export')
  pair=json.load(open(d.value.path()));assert len(pair['Token'])==64
- p.goto(initial);p.wait_for_selector('#mac')
+ desktop(initial);p.wait_for_selector('#mac')
  p.set_input_files('#file',d.value.path())
  p.wait_for_selector("#open"); assert "cuda:0" in p.inner_text("#device")
  p.wait_for_selector('#metrics strong');assert '4.0 GiB' in p.inner_text('#metrics');assert '1 waiting' in p.inner_text('#counts');p.click('[data-page=models]');p.wait_for_selector('#inventory');assert 'sample.safetensors' in p.inner_text('#inventory');assert not errors,errors
@@ -56,7 +63,7 @@ with simulator() as (initial,restart), sync_playwright() as sp:
   stale=p.request.post(fresh.split('#')[0]+'state',headers={'X-Control':initial.split('#')[1]},data={})
   assert stale.status==403
   with p.expect_response(lambda r:r.url.endswith('/state') and r.status==200,timeout=8000):
-   p.goto(fresh)
+   desktop(fresh)
   p.wait_for_selector('#metrics strong')
   p.click('[data-page=models]')
   p.wait_for_selector('#inventory')

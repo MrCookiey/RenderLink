@@ -260,10 +260,18 @@ func control(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == "GET" && r.URL.Path == "/" {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		io.WriteString(w, page)
+		if secret != "" && subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Control")), []byte(secret)) == 1 {
+			io.WriteString(w, strings.Replace(page, "/*desktop-key*/''", "'"+secret+"'", 1))
+		} else {
+			io.WriteString(w, linkReceiver)
+		}
 		return
 	}
-	if r.Method != "POST" || r.Header.Get("X-Control") != secret {
+	if r.Method == "POST" && r.URL.Path == "/suggest" {
+		suggest(w, r)
+		return
+	}
+	if r.Method != "POST" || secret == "" || subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Control")), []byte(secret)) != 1 {
 		http.Error(w, "Reopen RenderLink", 403)
 		return
 	}
@@ -299,6 +307,13 @@ func control(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		job(func() error { return downloadModel(a.URL, a.Hash, a.Category) })
+	case "/inbox":
+		select {
+		case links := <-reviewInbox:
+			json.NewEncoder(w).Encode(links)
+		default:
+			io.WriteString(w, "[]")
+		}
 	case "/state":
 		mu.Lock()
 		n, b := note, busy
@@ -346,14 +361,45 @@ func control(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 	}
 }
-func launch(s string) {
-	if host {
-		exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", s).Start()
-	} else {
-		exec.Command("/usr/bin/open", s).Start()
+
+// The optional browser extension can only propose links for manual review.
+// It never receives the desktop credential or direct access to app actions.
+var reviewInbox = make(chan []string, 1)
+
+const linkReceiver = `<!doctype html><meta charset=utf-8><title>RenderLink Bridge</title>
+<body style="background:#261c19;color:#fff3e8;font:18px system-ui;padding:8vw">
+<h1>RenderLink Bridge</h1><p id=routeList>Keep this tab open only when using the optional browser extension. Return to the RenderLink app to work.</p>
+<script>window.addEventListener('renderlink-review',async e=>{
+ const r=await fetch('/suggest',{method:'POST',headers:{'X-RenderLink-Review':'1'},body:e.detail})
+ document.getElementById('routeList').textContent=r.ok?'Review your links in the RenderLink desktop app.':'Could not send links. Paste them in Models.'
+})</script>`
+
+func suggest(w http.ResponseWriter, r *http.Request) {
+	var links []string
+	if host || r.Header.Get("Origin") != "http://"+ui || r.Header.Get("X-RenderLink-Review") != "1" ||
+		json.NewDecoder(http.MaxBytesReader(w, r.Body, 32768)).Decode(&links) != nil || len(links) == 0 || len(links) > 32 {
+		http.Error(w, "Invalid suggestion", 400)
+		return
+	}
+	for _, link := range links {
+		if !strings.HasPrefix(link, "https://huggingface.co/") || !strings.HasSuffix(link, ".safetensors") || strings.ContainsAny(link, "?# \r\n\t") {
+			http.Error(w, "Public model links only", 400)
+			return
+		}
+	}
+	select {
+	case reviewInbox <- links:
+		w.WriteHeader(202)
+	default:
+		http.Error(w, "Review pending links first", 409)
 	}
 }
+
 func main() {
+	if len(os.Args) != 2 || os.Args[1] != "--desktop" {
+		fmt.Println("Start the RenderLink desktop app.")
+		return
+	}
 	d, e := os.UserConfigDir()
 	if host {
 		d, e = os.UserCacheDir()
@@ -364,17 +410,11 @@ func main() {
 	ui = "127.0.0.1:18444"
 	l, e := net.Listen("tcp4", ui)
 	if e != nil {
-		if b, err := os.ReadFile(path("session")); err == nil && len(b) == 64 {
-			if _, err = hex.DecodeString(string(b)); err == nil {
-				launch("http://" + ui + "/#" + string(b))
-				return
-			}
-		}
 		fmt.Println("Port 18444 busy. Close any previous instance.")
 		return
 	}
 	secret = random()
-	must(os.WriteFile(path("session"), []byte(secret), 0600))
+	_ = os.Remove(path("session"))
 	cert := setup()
 	addr := gateway
 	handler := serveMac
@@ -396,8 +436,8 @@ func main() {
 			job(func() error { return start(root()) })
 		}
 	}
-	address := "http://" + ui + "/#" + secret
-	fmt.Println(address)
-	launch(address)
+	// Only the parent reads this pipe. No credential in process arguments, URLs or browser history.
+	fmt.Println(secret)
+	go func() { _, _ = io.Copy(io.Discard, os.Stdin); _ = l.Close() }()
 	http.Serve(l, http.HandlerFunc(control))
 }
