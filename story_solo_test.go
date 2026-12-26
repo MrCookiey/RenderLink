@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -18,6 +19,21 @@ func TestSolo(t *testing.T) {
 	configureSolo()
 	if !strings.Contains(page, "const solo=true") || !strings.Contains(page, "Download on Mac") {
 		t.Fatal("paired UI")
+	}
+	var catalog map[string][]struct{ Name, Folder, URL string }
+	if json.Unmarshal([]byte(soloCatalog()), &catalog) != nil || len(catalog) != 3 || len(catalog["wan"]) != 3 || len(catalog["realvis"]) != 1 || len(catalog["klein"]) != 3 {
+		t.Fatal("missing workflows")
+	}
+	for _, files := range catalog {
+		for _, f := range files {
+			task, e := prepareTask(modelRequest{URL: f.URL, Category: f.Folder})
+			if e != nil || len(task.hash) != 64 || filepath.Base(task.dst) != f.Name || strings.Contains(f.Name, "fp8") {
+				t.Fatalf("invalid Solo model %s", f.Name)
+			}
+		}
+	}
+	if !strings.Contains(page, "const packs="+soloCatalog()) || !strings.Contains(page, "id=fresco") {
+		t.Fatal("studio missing")
 	}
 	for _, route := range []string{"/pair", "/forget", "/install", "/wan-install", "/suggest", "/inbox"} {
 		if action(route, "{}").Code != 404 {

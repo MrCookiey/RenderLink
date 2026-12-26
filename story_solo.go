@@ -1,6 +1,8 @@
 package main
 
 import (
+	_ "embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -17,13 +19,38 @@ var solo bool
 
 const soloVersion = "engine-0.50.0"
 
+//go:embed solo.html
+var soloStudio string
+
+// Use the same filenames and sources as the graphs and verified installer.
+func soloCatalog() string {
+	type file struct{ Name, Folder, URL string }
+	packs := map[string][]file{}
+	for _, key := range []string{"klein", "realvis", "wan"} {
+		req := storyRequest{Action: "generate", photoOptions: photoOptions{Engine: key}}
+		if key == "wan" {
+			req.Action = "video"
+			req.Quality = "compact"
+		}
+		for _, m := range modelsFor(req) {
+			packs[key] = append(packs[key], file{m.name, m.folder, modelSource(m)})
+		}
+	}
+	data, _ := json.Marshal(packs)
+	return string(data)
+}
+
 func configureSolo() {
 	studioModels[kleinModel].name = "flux-2-klein-4b.safetensors"
 	studioModels[kleinModel].hash = "ec3d4e733a771f61c052fb4856c48b336c55eaf2c65487c2a1faeb9bbda7a343"
 	studioModels[kleinModel].link = "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/resolve/main/" + studioModels[kleinModel].name
 	wanFiles[1].name = "umt5_xxl_fp16.safetensors"
 	wanFiles[1].hash = "7b8850f1961e1cf8a77cca4c964a358d303f490833c6c087d0cff4b2f99db2af"
-	page = strings.NewReplacer("/*solo*/false", "true", "RenderLink</b>", "RenderLink Solo</b>", "RC12", "Solo 1", "Connection</button>", "Local engine</button>", "Connect your devices and start ComfyUI", "Start the local engine", "Open connection", "Open setup", "WINDOWS · FLUX.2 / REALVISXL + WAN 2.2　 /　 MAC · HD EXPORT", "APPLE SILICON · FLUX.2 / REALVISXL + WAN 2.2", "on your PC", "on this Mac", "Send models to Windows", "Local models", "Use the RenderLink Bridge extension or paste", "Paste", "Windows folder", "Mac folder", "Download on Windows", "Download on Mac", "Sent to Windows", "Downloading locally", "Windows busy", "Mac busy", "GPU activity", "Unified memory", "GPU load", "", "VRAM used", "Memory used").Replace(page)
+	page = strings.NewReplacer("/*solo*/false", "true", "RenderLink</b>", "RenderLink Solo</b>", "RC12", "Solo 2", "Connection</button>", "Local engine</button>", "Connect your devices and start ComfyUI", "Start the local engine", "Open connection", "Open setup", "WINDOWS · FLUX.2 / REALVISXL + WAN 2.2　 /　 MAC · HD EXPORT", "APPLE SILICON · FLUX.2 / REALVISXL + WAN 2.2", "on your PC", "on this Mac", "Send models to Windows", "Local models", "Use the RenderLink Bridge extension or paste", "Paste", "Windows folder", "Mac folder", "Download on Windows", "Download on Mac", "Sent to Windows", "Downloading locally", "Windows busy", "Mac busy", "GPU activity", "Unified memory", "GPU load", "", "VRAM used", "Memory used").Replace(page)
+	page = strings.Replace(page, "s.ok?'overview':'connect'", "s.ok?'story':'connect'", 1)
+	page = strings.Replace(page, "</style><nav>", "</style>"+strings.Split(soloStudio, "<!--logic-->")[0]+"<nav>", 1)
+	script := strings.Replace(strings.Split(soloStudio, "<!--logic-->")[1], "/*catalog*/null", soloCatalog(), 1)
+	page = strings.Replace(page, "refresh();setInterval", script+"\nrefresh();setInterval", 1)
 }
 func installedSolo() bool {
 	for _, name := range []string{"ready", "main.py", "venv/bin/python"} {

@@ -380,6 +380,22 @@ func copyShot(ctx context.Context, p Pair, file, dst string) error {
 	return nil
 }
 
+func modelSource(m wanFile) string {
+	link := m.url()
+	for _, item := range studioModels {
+		if item.name == m.name {
+			link = item.link
+		}
+	}
+	if m == photoModel {
+		link = photoURL
+	}
+	if strings.HasPrefix(m.name, "wan2.2_") {
+		link = wan22Base + m.folder + "/" + m.name
+	}
+	return link
+}
+
 func runStory(b *board, p Pair, a storyRequest) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Hour)
 	defer cancel()
@@ -429,19 +445,7 @@ func runStory(b *board, p Pair, a storyRequest) error {
 			}
 		}
 		if !found {
-			link := m.url()
-			for _, item := range studioModels {
-				if item.name == m.name {
-					link = item.link
-				}
-			}
-			if m == photoModel {
-				link = photoURL
-			}
-			if strings.HasPrefix(m.name, "wan2.2_") {
-				link = wan22Base + m.folder + "/" + m.name
-			}
-			b.Missing = append(b.Missing, link)
+			b.Missing = append(b.Missing, modelSource(m))
 		}
 	}
 	if len(b.Missing) > 0 {

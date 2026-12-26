@@ -1,6 +1,14 @@
-# RenderLink Solo 1
+# RenderLink Solo 2
 
 Standalone desktop preview for Apple silicon, macOS 14 or later. Designed around a 64 GB M1 Max. Metal rendering still needs a hardware test.
+
+## Studio
+
+The Mac opens Create when Metal is ready. Choose a scene starter to load an editable prompt and four camera angles. The landscape illustrations are offline guides. Generated stills appear in My frames. Use Lens & lighting and Add move to write camera directions into the prompt. These are suggestions to the model and can be edited.
+
+Local models checks filenames against the current ComfyUI inventory. Review missing files for each workflow before downloading. Installed means the file is listed, without a new checksum scan. New downloads are checked against pinned SHA-256 values. You can reuse the engine, board and models from Solo 1.
+
+## Setup
 
 1. Finish any jobs and quit paired RenderLink and other ComfyUI instances. Solo uses loopback ports 18444 and 8188.
 2. Unzip RenderLink-Solo-Mac.zip and move RenderLink Solo.app to Applications. This test build is signed ad hoc and has no Apple notarization. If macOS reports damage, stop and check the archive against the release checksum.

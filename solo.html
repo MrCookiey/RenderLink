@@ -1,0 +1,246 @@
+<style>
+:root:not([data-theme=porcelain]){--bg:#101113;--field:#232529;--panel:#191a1d;--edge:#33353b;--ink:#f9f8f6;--muted:#a8a9b1;--lime:#ff8549;--tint:#38261f;--on:#180f09}
+:root[data-theme=porcelain]{--bg:#f4f6fb;--edge:#d6dfeb;--lime:#2458dc;--panel:white;--field:#f3f6fc}
+body{font-size:14px}
+button,select,textarea,input,.btn{border-radius:9px!important}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+nav{padding:26px 12px}nav b{font-size:18px}
+nav button{border:1px solid transparent;background:transparent}
+main,.editing main{padding:22px 3vw;max-width:1800px}
+.editing main{padding:0 24px 32px}
+.editing header{margin-bottom:12px}
+.editing #home{font-size:17px;letter-spacing:-.5px}
+#chapters button{font-size:14px;border-radius:0!important}
+#story>section{margin:14px 0}
+#story>div:first-child{display:none}
+#story h2{font-weight:630;font-size:30px;letter-spacing:-1.1px}
+#storyMessage:empty{display:none}
+#storyMessage{font-size:13px;margin:8px 0}
+#pane0{display:grid;grid-template-columns:clamp(335px,31vw,455px) minmax(0,1fr);gap:24px;align-items:start}
+#desk{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:17px;max-height:calc(100vh - 114px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+#desk h2{font-size:21px;letter-spacing:-.55px}
+#desk :is(button,select,input){font-size:13px;padding:9px 11px}
+#desk .row{gap:8px}
+#desk #engine{flex-grow:1}
+#desk textarea{margin-top:14px;min-height:122px}
+#desk #angles{grid-template-columns:1fr 1fr;gap:4px 10px}
+#desk #refGrid{grid-template-columns:1fr 1fr}
+#desk #refGrid canvas{margin-top:6px;height:98px}
+#desk details{border-top:1px solid var(--edge);padding:14px 0 6px}
+#desk summary{font-weight:600;color:var(--ink)}
+#desk .send{position:sticky;bottom:-17px;background:var(--panel);padding:10px 0 17px;box-shadow:0 -10px 16px var(--panel);margin-bottom:-17px}
+#desk #draft{width:100%;font-size:15px}
+#desk #photoSize{font:12px ui-monospace,monospace}
+#viewer{display:grid;gap:14px}
+#fresco{background:#0c1017;position:relative;overflow:hidden;border-radius:15px;isolation:isolate}
+#fresco canvas{margin:0;height:clamp(285px,48vh,630px);object-fit:cover}
+#fresco img{display:block;width:100%;height:clamp(285px,48vh,630px);object-fit:contain}
+#caption{position:absolute;inset:auto 0 0;padding:58px 26px 24px;background:linear-gradient(transparent,#050609d9);color:white}
+#caption small{font:11px ui-monospace,monospace;letter-spacing:2px;color:#fffc}
+#caption h2{font-size:clamp(27px,3.3vw,55px);letter-spacing:-.055em;margin:6px 0 14px}
+#viewer .tabs{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#viewer .tabs button{background:transparent;color:var(--muted);border-color:transparent}
+#viewer .tabs button.selected{color:var(--ink);background:var(--field)}
+#samples{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#samples button{padding:5px;text-align:left;background:var(--panel)}
+#samples canvas{height:clamp(72px,12vh,158px);object-fit:cover;margin:0 0 6px;border-radius:6px}
+#samples span{display:block;padding:3px 7px}
+#samples.history{grid-template-columns:repeat(4,1fr)}
+#samples img{width:100%;height:120px;object-fit:cover}
+#packs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#packs article{display:flex;flex-direction:column;gap:10px}
+#packs p{margin:0;flex-grow:1}
+#packs summary{font-size:12px}
+#packs li{overflow-wrap:anywhere;margin-bottom:6px}
+#packs ul{padding-left:15px}
+#packs details{margin:0}
+#localTip{font-size:12px;color:var(--muted)}
+#soloPanel{max-width:920px;margin:4vh auto;padding:0;overflow:hidden}
+#soloPanel canvas{height:clamp(150px,30vh,360px);margin:0;object-fit:cover}
+#soloPanel>div{padding:26px}
+#soloPanel h2{font-size:32px;letter-spacing:-1px;margin-top:7px}
+#movement{padding:12px;background:var(--panel);border-radius:12px}
+#movement select{margin:0;flex:1}
+@media(max-width:990px){#pane0{grid-template-columns:1fr}#desk{max-height:none;overflow:visible}#desk .send{position:static}#packs{grid-template-columns:1fr}#viewer{order:-1}#fresco canvas,#fresco img{height:270px}#samples canvas{height:70px}.editing main{padding:0 14px 30px}}
+</style>
+<!--logic-->
+{
+const packs=/*catalog*/null
+const scenes=[
+ ['Last light','An amber sun slips behind volcanic ridges. A lone hiker stands on a basalt outcrop above layers of mist, burnt orange sky, soft atmospheric perspective, fine film grain.',[5,4,2,3],['#53202b','#ff7740','#ffd894','#ffefd2','#160f1b']],
+ ['Blue hour','A solitary explorer crosses a frozen mountain pass under a pale moon. Deep cobalt shadows, silver mist pooling in the valley, crisp alpine air, wide cinematic landscape.',[5,1,4,6],['#071331','#356ca8','#c4ecff','#e7f7ff','#060f21']],
+ ['Jade valley','Morning light over a forested ridge. A trekker pauses above rolling green hills and fog in the valleys. Muted jade tones, softly diffused sunlight, natural contrast.',[4,5,6,3],['#103f48','#72ae9a','#ffe5a3','#fff3c7','#061d23']]
+]
+// Original offline illustrations, separate from generated stills.
+function landscape(canvas,index){
+ const c=canvas.getContext('2d'),[top,mid,base,sun,rock]=scenes[index][3]
+ const w=canvas.width=1440,h=canvas.height=730
+ let seed=index+17
+ const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ let sky=c.createLinearGradient(0,0,0,600)
+ sky.addColorStop(0,top);sky.addColorStop(.5,mid);sky.addColorStop(1,base)
+ c.fillStyle=sky;c.fillRect(0,0,w,h)
+ const sx=[905,600,800][index],sy=[289,204,250][index]
+ c.shadowColor=sun;c.shadowBlur=68;c.fillStyle=sun;c.beginPath();c.arc(sx,sy,[124,74,98][index],0,7);c.fill();c.shadowBlur=0
+ for(let i=0;i<180;i++){
+  c.fillStyle='rgba(255,255,255,'+(rnd()*.045)+')'
+  c.fillRect(rnd()*w,rnd()*410,rnd()*480,rnd()*3)
+ }
+ for(let j=0;j<8;j++){
+  c.beginPath();c.moveTo(0,h)
+  const phase=rnd()*8
+  let drift=0
+  for(let x=0;x<=w;x+=2){
+   drift=drift*.95+(rnd()-.5)*6
+   let y=320+j*51+Math.sin(x/211+phase)*67+Math.sin(x/93+phase)*22+Math.cos(x/37+phase)*9+drift
+   if(j===7)y=548+Math.max(0,800-x)*.46+Math.max(0,x-835)*.1+drift*.45
+   c.lineTo(x,y)
+  }
+  c.lineTo(w,h);c.closePath();c.fillStyle=rock;c.globalAlpha=[.16,.24,.32,.44,.59,.73,.84,1][j];c.fill();c.globalAlpha=1
+  if(j===7){
+   c.fillStyle=rock;c.beginPath();c.arc(831,495,5,0,7);c.fill()
+   c.fill(new Path2D('M825 500L836 500L842 522L838 524L836 515L839 553L834 553L831 528L827 553L822 553L825 517L821 525L819 523Z'))
+  }
+ }
+ const pixels=c.getImageData(0,0,w,h),a=pixels.data
+ for(let i=0;i<a.length;i+=4){const n=(rnd()-.5)*15;a[i]+=n;a[i+1]+=n;a[i+2]+=n}
+ c.putImageData(pixels,0,0)
+}
+const panel=node('div',''),banner=node('canvas','')
+panel.append(...$('soloPanel').childNodes);$('soloPanel').append(banner,panel);landscape(banner,0)
+$('home').lastChild.textContent=' Solo  /  Workspace'
+const desk=node('div','');desk.id='desk';desk.append(...$('pane0').childNodes)
+const viewer=node('div','');viewer.id='viewer'
+$('pane0').append(desk,viewer)
+const optics=node('details','')
+optics.innerHTML=`<summary>Lens & lighting</summary><div class=row><label>Lens<select><option>24 mm wide</option><option selected>50 mm natural</option><option>85 mm portrait</option><option>Macro</option></select></label><label>Light<select><option>Soft daylight</option><option>Golden hour</option><option>Neon night</option><option>Studio</option></select></label></div><button>Add to prompt</button>`
+$('idea').after(optics)
+optics.lastChild.onclick=()=>{
+ const [lens,light]=optics.querySelectorAll('select')
+ const line=['24 mm wide lens with deep focus and a strong foreground','50 mm lens with natural perspective and gentle background separation','85 mm portrait lens with compressed perspective and soft bokeh','Macro lens with fine surface detail and a narrow focus plane'][lens.selectedIndex]+', '+['diffuse window light and soft shadows','low amber sunlight with long shadows','restrained neon reflections and cool shadows','a broad studio key light with subtle edge lighting'][light.selectedIndex]+'.'
+ const value=($('idea').value.trim()+' '+line).trim()
+ if(value.length>1200)return alert('Shorten the scene prompt first.')
+ $('idea').value=value;lockStory()
+}
+optics.id='optics'
+const advanced=node('details','')
+advanced.append(node('summary','Camera angles & exclusions'),$('angles'),$('negativeLabel'))
+const send=$('draft').parentElement;send.classList.add('send');send.before(advanced)
+$('idea').placeholder='Describe one scene, its subject, lighting and setting…'
+const hint=node('div','');hint.id='localTip';$('idea').before(hint)
+viewer.innerHTML=`<div class="row spread"><div class=tabs><button id=examples>Scene starters</button><button id=myFrames>My frames</button></div><button id=manage>Local models ↗</button></div>
+<div id=fresco><canvas id=hero></canvas><img id=frame hidden alt="Selected storyboard frame"><div id=caption><small>ILLUSTRATED PROMPT GUIDE</small><h2 id=sceneName></h2><button class=primary id=loadScene>Use this prompt</button></div></div>
+<div class="row spread"><h3 id=groupName></h3><small id=groupNote></small></div><div id=samples></div>`
+let active=0,mode='',galleryKey=''
+function sample(i){
+ active=i;landscape($('hero'),i);$('sceneName').textContent=scenes[i][0]
+ Array.from($('samples').children).forEach((b,n)=>b.classList.toggle('selected',n===i))
+}
+function gallery(history){
+ const files=board?.Cards?.map((c,i)=>c.File?i:-1).filter(i=>i>=0)||[]
+ history=history&&files.length>0
+ mode=history?'frames':'examples'
+ $('hero').hidden=$('caption').hidden=!!history;$('frame').hidden=!history
+ $('examples').classList.toggle('selected',!history);$('myFrames').classList.toggle('selected',!!history)
+ $('myFrames').hidden=!files.length
+ $('samples').classList.toggle('history',!!history)
+ $('samples').replaceChildren()
+ $('groupName').textContent=history?'Current board':'Explore a look'
+ $('groupNote').textContent=history?'Select a frame to inspect':'Prompt and four camera angles'
+ if(history){
+  const inspect=i=>{
+   $('frame').src=storyURL(board.Cards[i].File)
+   Array.from($('samples').children).forEach((b,n)=>b.classList.toggle('selected',files[n]===i))
+  }
+  for(const i of files){const b=node('button','');b.append(thumb(i),node('span','Frame 0'+(i+1)));b.onclick=()=>inspect(i);$('samples').append(b)}
+  inspect(files[0])
+ }else{
+  scenes.forEach(([title],i)=>{
+   const b=node('button',''),c=node('canvas','');landscape(c,i);b.append(c,node('span',title));b.onclick=()=>sample(i);$('samples').append(b)
+  })
+  sample(active)
+ }
+}
+gallery(false)
+$('examples').onclick=()=>gallery(false)
+$('myFrames').onclick=()=>gallery(true)
+$('loadScene').onclick=()=>{
+ if($('idea').value.trim()&&!confirm('Replace your prompt and four camera angles?'))return
+ if($('engine').value==='exact')$('engine').value='klein'
+ $('idea').value=scenes[active][1]
+ angles.forEach((el,i)=>el.selectedIndex=scenes[active][2][i])
+ framePhoto();lockStory();$('idea').focus()
+}
+const move=node('div','');move.className='row';move.id='movement'
+move.innerHTML=`<select aria-label="Camera move"><option>Push in</option><option>Pull back</option><option>Track left</option><option>Orbit right</option><option>Locked camera</option></select><select aria-label="Tempo"><option>Slow</option><option>Steady</option><option>Quick</option></select><button>Add move</button>`
+$('motion').before(move)
+move.lastChild.onclick=()=>{
+ if(!board?.Order?.length)return alert('Approve a frame in Review first.')
+ const action=['dolly toward the subject','dolly away to reveal the scene','track left with foreground parallax','arc gently to the right around the subject','hold the framing still'][move.children[0].selectedIndex]
+ const line=move.children[0].selectedIndex===4?'Static camera, '+action+'.':['Slowly','At a steady pace,','Quickly'][move.children[1].selectedIndex]+' '+action+'.'
+ const value=($('motion').value.trim()+' '+line).trim()
+ if(value.length>600)return alert('Shorten the motion prompt first.')
+ $('motion').value=value;lockStory()
+}
+const tray=node('section','')
+tray.innerHTML='<div class="row spread"><h2>On this Mac</h2><button id=checkPacks>Check local files</button></div><p>Choose a workflow to review missing files. Downloads start only when you click Download on Mac.</p><div id=packs></div>'
+$('models').prepend(tray)
+const descriptions={klein:['FLUX.2 Klein 4B','Four stills with up to six references'],realvis:['RealVisXL 5','Restyle a photo or revise a frame'],wan:['Wan 2.2 5B','Animate approved frames at 24 fps']}
+let scanID=0,inventory={}
+function engineHint(){
+ const key=$('engine').value
+ const pack=inventory[key]
+ hint.textContent=key==='exact'?'Local crop · Wan required for motion':!pack?'Checking local models…':pack.error?'Model status unavailable':pack.missing.length?pack.missing.length+' files needed · See Local models':'Installed on this Mac'
+}
+async function checkPacks(){
+ const id=++scanID
+ const folders=[...new Set(Object.values(packs).flat().map(m=>m.Folder))]
+ const lists={}
+ await Promise.all(folders.map(async f=>{
+  try{const list=JSON.parse(await call('models',{Category:f}));if(Array.isArray(list))lists[f]=list}catch{}
+ }))
+ if(scanID!==id)return
+ $('packs').replaceChildren()
+ for(const [key,files] of Object.entries(packs)){
+  const missing=files.filter(m=>!lists[m.Folder]?.includes(m.Name)),error=files.some(m=>!lists[m.Folder])
+  inventory[key]={missing,error}
+  const card=node('article',''),details=node('details',''),list=node('ul','')
+  files.forEach(m=>list.append(node('li',m.Folder+'/'+m.Name)))
+  details.append(node('summary','Required files · '+files.length),list)
+  const b=node('button',error?'Retry check':missing.length?'Review '+missing.length+' missing':'Open storyboard')
+  b.onclick=()=>{
+   if(error)return checkPacks()
+   if(!missing.length){navigate('story');turn(key==='wan'?3:0);if(key!=='wan'){$('engine').value=key;framePhoto();lockStory()}return}
+   if($('modelLinks').value.trim()&&!confirm('Replace the current model link list?'))return
+   const urls=missing.map(m=>m.URL)
+   $('modelLinks').value=urls.join('\n');reviewModels(urls);$('modelLinks').scrollIntoView({block:'center'})
+  }
+  card.append(node('small',error?'UNAVAILABLE':missing.length?(files.length-missing.length)+' / '+files.length+' INSTALLED':'INSTALLED'),node('h2',descriptions[key][0]),node('p',descriptions[key][1]),details,b)
+  $('packs').append(card)
+ }
+ engineHint()
+}
+$('checkPacks').onclick=checkPacks
+$('manage').onclick=()=>navigate('models')
+const originalTransfer=transfer
+transfer=async items=>{
+ await originalTransfer(items)
+ if(!routeWatch&&!routeSending)checkPacks()
+}
+const baseLayout=layout,baseShow=showBoard,baseFrame=framePhoto
+let wasOnline=false,previous=''
+layout=()=>{
+ baseLayout()
+ if(last?.ok&&(!wasOnline||page==='models'&&previous!==page))checkPacks()
+ wasOnline=last?.ok;previous=page
+}
+showBoard=data=>{
+ baseShow(data)
+ const next=data.Cards.map(c=>c.File).join('|')
+ if(next!==galleryKey){galleryKey=next;if(data.Cards.some(c=>c.File)||mode==='frames')gallery(true)}
+ if(!data.Status&&!data.Working)$('storyMessage').textContent=''
+}
+framePhoto=()=>{baseFrame();$('optics').hidden=$('engine').value==='exact';engineHint()}
+$('aspect').onchange=framePhoto
+engineHint()
+}
