@@ -52,7 +52,9 @@ func run(_ args: [String]) throws {
         let grade = args.count > 5 ? args[5] : "natural"
         let short: CGFloat = quality == "ultra" ? 1080 : 720
         let long: CGFloat = quality == "ultra" ? 1920 : 1280
-        let fps: Int32 = quality == "ultra" ? 32 : quality == "compact" ? 24 : 16
+        let custom: Int32 = args.count > 6 ? (Int32(args[6]) ?? 0) : 0
+        let compactFPS: Int32 = [8,12,16,24].contains(custom) ? custom : 24
+        let fps: Int32 = quality == "ultra" ? 32 : quality == "compact" ? compactFPS : 16
         let dst = src.width < src.height ? CGSize(width: short, height: long) : CGSize(width: long, height: short)
         // Keep native clips intact whenever no transformation is needed.
         if src == dst && grade == "natural" {

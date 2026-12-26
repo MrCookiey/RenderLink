@@ -35,6 +35,7 @@ type storyRequest struct {
 	Photo                      []byte
 	References                 []reference
 	Action, Text, Look, Source string
+	Project                    string
 	Index, Seconds             int
 	Wide                       bool
 	Strength                   float64
@@ -97,13 +98,25 @@ func storyControl(w http.ResponseWriter, r *http.Request, p Pair, a storyRequest
 		http.Error(w, "Open Storyboard on the paired Mac.", 409)
 		return
 	}
+	keyPair := p
+	if solo && a.Project != "" {
+		if len(a.Project) > 64 {
+			http.Error(w, "Invalid project", 400)
+			return
+		}
+		keyPair.Pin = "solo-project-" + a.Project
+	}
+	if a.FPS != 0 && (!solo || (a.FPS != 8 && a.FPS != 12 && a.FPS != 16 && a.FPS != 24)) {
+		http.Error(w, "Unsupported frame rate", 400)
+		return
+	}
 	storyLock.Lock()
-	if storyRunning && boardKey != "story-"+digest([]byte(p.Pin))+".json" {
+	if storyRunning && boardKey != "story-"+digest([]byte(keyPair.Pin))+".json" {
 		storyLock.Unlock()
 		http.Error(w, "Wait for the previous board.", 409)
 		return
 	}
-	loadBoard(p)
+	loadBoard(keyPair)
 	b := activeBoard
 	b.Working = storyRunning
 	if a.Action == "" {
@@ -570,7 +583,7 @@ func runMovie(ctx context.Context, b *board, p Pair, a storyRequest) error {
 				errs <- e
 				return
 			}
-			if e := exec.CommandContext(ctx, tool, "scale", raw, hd, a.Quality, a.Grade).Run(); e != nil {
+			if e := exec.CommandContext(ctx, tool, "scale", raw, hd, a.Quality, a.Grade, fmt.Sprint(a.FPS)).Run(); e != nil {
 				errs <- errors.New("Mac HD conversion failed. Original clips remain in Render studio.")
 			}
 		}()

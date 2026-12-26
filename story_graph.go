@@ -16,6 +16,7 @@ func (g graph) add(id, kind string, values inputs) []any {
 
 type photoOptions struct {
 	Engine, Quality, Grade string
+	FPS                    int
 	refs                   []reference
 	Negative               string
 	Angles                 [4]string
@@ -89,6 +90,9 @@ func storyGraph(prompt, ref string, seconds int, wide bool, strength float64, op
 	fps := 16
 	if opt.Quality == "compact" {
 		fps = 24
+		if solo && opt.FPS > 0 {
+			fps = opt.FPS
+		}
 		m := g.add("10", "UNETLoader", inputs{"unet_name": studioModels[smallWan].name, "weight_dtype": "default"})
 		m = g.add("12", "ModelSamplingSD3", inputs{"model": m, "shift": 8})
 		latent := g.add("8", "Wan22ImageToVideoLatent", inputs{"vae": vae, "start_image": image, "width": w, "height": h, "length": seconds*fps + 1, "batch_size": 1})

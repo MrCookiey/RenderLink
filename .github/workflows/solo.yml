@@ -1,4 +1,4 @@
-name: RenderLink Solo
+name: Anime Studio AI
 on:
   workflow_dispatch:
   push:
@@ -29,7 +29,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: solo
-          path: RenderLink-Solo-Mac.zip
+          path: Anime-Studio-AI-Mac.zip
           if-no-files-found: error
   release:
     needs: package
@@ -45,6 +45,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -eu
-          unzip -tq RenderLink-Solo-Mac.zip
-          sha256sum RenderLink-Solo-Mac.zip > SHA256SUMS.txt
-          gh release create v2.0.0-solo.2 RenderLink-Solo-Mac.zip SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "RenderLink Solo 2 | Apple silicon" --notes "Redesigned scene studio with local model checks, camera presets and a frame viewer. Test build for Apple silicon, macOS 14+. Quit paired RenderLink and ComfyUI. Unzip, move RenderLink Solo.app to Applications and choose Install & start. First setup and model downloads require internet. Local Metal rendering needs Apple silicon hardware testing. Ad hoc signed without Apple notarization. See SOLO.md for setup."
+          unzip -tq Anime-Studio-AI-Mac.zip
+          sha256sum Anime-Studio-AI-Mac.zip > SHA256SUMS.txt
+          gh release create v2.0.0-solo.3 Anime-Studio-AI-Mac.zip SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "Anime Studio AI | Apple silicon" --notes "Anime Studio with a visual builder, local projects, reference library and adjustable frame rate. Existing Solo users can replace the app and keep models. Test build for Apple silicon, macOS 14+. Quit paired RenderLink and ComfyUI. Unzip, move Anime Studio AI.app to Applications and choose Install & start. First setup and model downloads require internet. Local Metal rendering needs Apple silicon hardware testing. Ad hoc signed without Apple notarization. See SOLO.md for setup."

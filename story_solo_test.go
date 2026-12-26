@@ -20,6 +20,9 @@ func TestSolo(t *testing.T) {
 	if !strings.Contains(page, "const solo=true") || !strings.Contains(page, "Download on Mac") {
 		t.Fatal("paired UI")
 	}
+	if !strings.Contains(page, "--atlas:url(data:image/webp;base64,"+animeArt) || strings.Contains(page, "ATLAS_DATA") || !strings.Contains(page, "Anime Studio AI") {
+		t.Fatal("missing Anime Studio AI skin or art")
+	}
 	var catalog map[string][]struct{ Name, Folder, URL string }
 	if json.Unmarshal([]byte(soloCatalog()), &catalog) != nil || len(catalog) != 3 || len(catalog["wan"]) != 3 || len(catalog["realvis"]) != 1 || len(catalog["klein"]) != 3 {
 		t.Fatal("missing workflows")
@@ -86,5 +89,17 @@ func TestSolo(t *testing.T) {
 	storyControl(rec, nil, Pair{}, storyRequest{Action: "video", photoOptions: photoOptions{Quality: "ultra"}})
 	if rec.Code != 400 {
 		t.Fatal("unsafe preset")
+	}
+}
+
+func TestAnimeFrameRate(t *testing.T) {
+	old := solo
+	solo = true
+	defer func() { solo = old }()
+	for _, fps := range []int{8, 12, 16, 24} {
+		g := storyGraph("rain", "start.png", 2, false, 1, photoOptions{Quality: "compact", FPS: fps})
+		if g["8"]["inputs"].(inputs)["length"] != fps*2+1 || g["32"]["inputs"].(inputs)["fps"] != fps {
+			t.Fatalf("invalid %d fps shot", fps)
+		}
 	}
 }

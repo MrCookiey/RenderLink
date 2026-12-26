@@ -4,21 +4,23 @@ set -eu
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 git archive HEAD | tar -xf - -C "$tmp"
-out="$PWD/RenderLink-Solo-Mac.zip"
+out="$PWD/Anime-Studio-AI-Mac.zip"
 src="$PWD/vendor-src"
 test "$(git -C "$src" rev-parse HEAD)" = 908b255d84823bcd8449ce149bdd1ef3706a6490
 cd "$tmp"
 sed -i '' 's/-ldflags="-s -w"/-ldflags="-s -w -X main.edition=solo"/g' build.sh
-sed -i '' 's/makeWindow(view, "RenderLink")/makeWindow(view, "RenderLink Solo")/;s/RenderLinkWorkspace/RenderLinkSoloWorkspace/' apple/Desktop.swift
+sed -i '' 's/makeWindow(view, "RenderLink")/makeWindow(view, "Anime Studio AI")/;s/RenderLinkWorkspace/RenderLinkSoloWorkspace/' apple/Desktop.swift
 sed -i '' "s/!!document.getElementById('mac')/!document.getElementById('soloPanel').hidden/" apple/Desktop.swift
+sed -i '' 's/Hide RenderLink/Hide Anime Studio AI/g;s/Quit RenderLink/Quit Anime Studio AI/g;s/"RenderLink"/"Anime Studio AI"/g;s/RenderLink • Preview/Anime Studio AI • Preview/g;s/Reopen RenderLink/Reopen Anime Studio AI/g;s/earlier RenderLink/earlier Anime Studio AI/g;s/of RenderLink before/of Anime Studio AI before/g;s/The RenderLink window/The Anime Studio AI window/g;s/RenderLink-2x/Anime-Studio-AI-2x/g' apple/Desktop.swift
 sh build.sh
-app="RenderLink Solo.app"
+app="Anime Studio AI.app"
 mv Mac/RenderLink.app "$app"
 bin="$app/Contents/MacOS"
 res="$app/Contents/Resources"
 plist="$app/Contents/Info.plist"
-plutil -replace CFBundleVersion -string 214 "$plist"
-plutil -replace CFBundleName -string "RenderLink Solo" "$plist"
+plutil -replace CFBundleVersion -string 215 "$plist"
+plutil -replace CFBundleName -string "Anime Studio AI" "$plist"
+plutil -replace CFBundleDisplayName -string "Anime Studio AI" "$plist"
 plutil -replace CFBundleIdentifier -string local.renderlink.solo "$plist"
 plutil -remove NSLocalNetworkUsageDescription "$plist"
 plutil -replace LSMinimumSystemVersion -string 14.0 "$plist"

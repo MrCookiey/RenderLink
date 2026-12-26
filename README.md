@@ -1,6 +1,6 @@
 # RenderLink 2.0.0-rc.12
 
-[Standalone Apple silicon edition and setup](SOLO.md)
+[Anime Studio AI for Mac · Standalone Apple silicon edition and setup](SOLO.md)
 
 Run ComfyUI on Windows 11 x64 and work from Apple Silicon over your trusted home network. Launch **RenderLink.exe** from the fully extracted Windows folder, then **RenderLink.app** on the Mac. Each desktop window starts its own Go engine. The interface uses WinForms with WebView2 on Windows and AppKit with WKWebView on macOS. No browser tab or hosted service is required. Open ComfyUI and local previews use secondary windows. Windows is unsigned. The Mac uses ad hoc signing without notarization.
 

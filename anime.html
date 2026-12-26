@@ -1,0 +1,380 @@
+<style>
+:root{--acid:#d4ff18;--cut:polygon(0 0,calc(100% - 11px) 0,100% 11px,100% 100%,11px 100%,0 calc(100% - 11px));--atlas:url(data:image/webp;base64,ATLAS_DATA)}
+body.ink{background:#030304;--ink:#fafafa;--muted:#aaa;--panel:#141517;--field:#212124;--edge:#303033;--lime:var(--acid);--on:black;color:var(--ink);color-scheme:dark}
+body.ink main{padding:0;max-width:none}
+.ink header,.ink #story>section,.ink #cut,.ink #viewer,.ink #storyMessage:empty{display:none!important}
+.ink #note,.ink #imageMeter,.ink #storyMessage,.ink #storyModels{position:relative;z-index:3;max-width:900px;margin:6px auto;text-align:center}
+#anime{font:14px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+#anime button,#anime select,#anime input,#anime textarea{font:inherit;color:#eee;border:1px solid #353538;background:#252527;border-radius:6px!important;padding:8px 13px;margin:0}
+#anime button:hover{border-color:#ddd;filter:brightness(1.18)}
+#anime .bar{height:58px;display:flex;gap:7px;align-items:center;padding:0 2%;border-bottom:1px solid #18181a}
+#anime .bar button,#anime .side button,#anime .tabs button{border:0;background:none;color:#aaa;text-align:left}
+#anime .bar button:hover,#anime .side button:hover,#anime .tabs button:hover{color:white}
+#anime .mark{background:var(--acid);padding:7px 6px 2px 10px;border-radius:7px;margin-right:8px}
+#anime .mark i{--lime:black;width:23px;height:19px}
+#anime .spacer{flex:1}
+#anime .bar small{color:var(--acid);font-size:11px}
+#landing{position:relative;isolation:isolate;padding-bottom:50px}
+#wings{position:absolute;inset:0;width:100%;height:490px;margin:0;z-index:-1;pointer-events:none}
+#logoInk{display:block;width:min(430px,75vw);height:auto;margin:auto;overflow:visible}
+#mast{padding:clamp(27px,5.6vh,70px) 0 28px;text-align:center}
+#mast p{margin:6px 0 0;color:#a19ca3;font-size:16px}
+#console{width:min(840px,83%);margin:auto;position:relative}
+#dials{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#anime #dials button,#anime .side .selected,#anime .tabs .selected,#anime #switch .selected{background:linear-gradient(#303033,#19191a);box-shadow:inset 0 0 0 1px #48484a;color:white;clip-path:var(--cut)}
+#anime #dials button{display:flex;align-items:center;gap:10px;text-align:left;font-weight:560;padding:8px 12px;line-height:1.25}
+#anime #dials small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#aaa;margin-bottom:3px}
+#dials svg{width:28px;height:28px;stroke:white;stroke-width:1.6;fill:none;filter:drop-shadow(2px 2px #ff2a86)}
+#entry{display:grid;grid-template-columns:1fr 128px;background:#1d1d1f;padding:12px;gap:6px 12px;clip-path:var(--cut);margin-top:5px;border:1px solid #363638}
+#anime #pitch{background:transparent;border:none;font-size:16px;padding:6px;resize:vertical;width:100%}
+#anime .go{background:linear-gradient(145deg,var(--acid),#fff400);color:black;font-weight:750;border:0;clip-path:var(--cut);box-shadow:inset 0 -4px #0004}
+#anime #createInk{grid-column:2;grid-row:1/3;font-size:14px;letter-spacing:-.25px}
+#anime #createInk small{display:block;color:#292910;margin-top:5px}
+#anime #toolbar{display:flex;gap:5px;flex-wrap:wrap}
+#anime #toolbar>*{padding:6px 10px;font-size:13px;background:#313134;width:auto}
+#switch{position:absolute;right:calc(100% + 6px);bottom:0;display:grid;gap:3px}
+#anime #switch button{clip-path:var(--cut);background:#111;width:66px;height:62px;padding:4px;font-size:12px}
+#switch span{display:block;font-size:20px}
+#inkMsg{text-align:center;margin:15px 0;color:#bbb;font-size:13px}
+#shelf{max-width:1550px;width:87%;margin:clamp(45px,8vh,100px) auto 0}
+#anime .tabs{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+#anime input[type=search]{width:225px;background:#101012}
+#tiles,.inkGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:16px 0}
+#anime .tile{padding:0;border:0;background:none;text-align:left;align-self:start;font-size:14px;overflow-wrap:anywhere}
+.illustration{display:grid;place-items:center;position:relative;overflow:hidden;aspect-ratio:16/9;background:#1c1c1e;clip-path:var(--cut);margin-bottom:7px;color:#ddd}
+.art{position:absolute;width:100%;aspect-ratio:1;top:50%;left:50%;transform:translate(-50%,-50%) scale(1.025);background:var(--atlas);background-size:400% 400%}
+#anime .tile.selected .illustration{box-shadow:inset 0 0 0 2px var(--acid)}
+#anime .selected .illustration:after{content:'✓';position:absolute;right:9px;bottom:8px;background:var(--acid);color:#080808;padding:6px 11px;clip-path:var(--cut)}
+#anime .illustration img{width:100%;height:100%;position:absolute;object-fit:cover}
+#anime dialog{padding:0;width:min(960px,93vw);background:#1d1d1f;color:white;border:1px solid #39393c;clip-path:var(--cut)}
+#anime dialog::backdrop{background:#000c}
+#anime dialog .bar{background:#111}
+#anime .side{display:flex;flex-direction:column;padding:14px 12px;gap:5px;border-right:1px solid #29292c}
+#anime .side button{font-size:16px;padding:10px 12px}
+#anime .side .selected{color:white}
+#anime .columns{display:grid;grid-template-columns:22% 1fr;height:min(490px,70vh)}
+#anime .inside{overflow:auto;padding:24px}
+#anime h2{font-size:20px;letter-spacing:-.35px}
+#builder .tile{text-align:center;font-size:13px}
+#builder .inkGrid{grid-template-columns:repeat(3,1fr)}
+#builder .faces{grid-template-columns:repeat(4,1fr)}
+#builder .faces .illustration{aspect-ratio:1}
+#builder .swatch{position:absolute;bottom:0;width:100%;height:19%}
+#bench{display:grid;grid-template-columns:190px 1fr minmax(230px,24%);height:calc(100vh - 65px);gap:6px;padding:6px}
+#bench>div{overflow:auto;background:#121315;border-radius:12px}
+#bench .side{background:none}
+#bench .inside{padding:28px}
+#anime #bench .side button{font-size:14px}
+#anime .side input{font-weight:600;background:transparent;margin-bottom:20px}
+#bench textarea,#anime #entry textarea{width:100%}
+#bench label{display:block;margin:18px 0 6px;font-size:15px;color:#eee}
+#bench .inkGrid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+#bench .inkGrid .tile{max-width:240px}
+#bench .director{padding:18px;display:flex;flex-direction:column;gap:14px}
+#anime .director p{white-space:pre-wrap}
+#anime .dotboard{background:radial-gradient(#333 1px,transparent 1px) 0 0/18px 18px;position:relative;height:75%;overflow:auto}
+.dotboard img{width:125px;position:absolute;cursor:grab;touch-action:none;box-shadow:0 4px 20px #0008}
+@media(max-width:1050px){#console{width:calc(100% - 114px);margin-left:88px}#anime .bar button{padding:6px}#bench{grid-template-columns:155px 1fr 215px}#anime #dials button{padding:8px;font-size:12px}}
+@media(max-width:780px){#anime .bar{flex-wrap:wrap;height:auto;padding:9px}#dials,#tiles{grid-template-columns:1fr 1fr}#bench{display:block;height:auto}#entry{display:flex;flex-direction:column}#anime .columns{display:block;height:70vh;overflow:auto}#anime .side{flex-direction:row;overflow:auto}#anime .side button{white-space:nowrap}#builder .faces{grid-template-columns:repeat(2,1fr)}}
+</style>
+<!--logic-->
+{
+const shell=node('div','');shell.id='anime';$('story').append(shell)
+shell.innerHTML=`
+<div class=bar><div class=mark><i></i></div><button id=inkHome>Home</button><button id=imgTab>Image</button><button id=vidTab>Video</button><button id=inkProject>Workspace</button><button id=reviewTab>Storyboard</button><button id=genTab>Generations</button><div class=spacer></div><small>● LOCAL METAL</small><button id=inkModels>Models</button><button id=inkSettings>Settings</button></div>
+<div id=landing>
+<canvas id=wings></canvas>
+<div id=mast>
+<svg id=logoInk viewBox="0 0 520 145" role="img" aria-label="Anime Studio AI">
+<defs><linearGradient id=shine x2="0%" y2="100%"><stop stop-color="#fff75f"/><stop offset=".4" stop-color="#d4ff1d"/><stop offset="1" stop-color="#17ffc0"/></linearGradient>
+<g id=titleArt transform="translate(49 113) skewX(-16) rotate(-4)"><text font-family="Impact,Arial Black,Helvetica Neue,sans-serif" font-weight="1000" letter-spacing="-3" font-size="71" textLength="458" lengthAdjust="spacingAndGlyphs">ANIME STUDIO AI</text><path d="M2 -12L-17 19 93 -2 43 0ZM102 -68L107 -82 112 -68 126 -64 112 -59 107 -45 102 -59 88 -64Z M290 0L277 14 409 0Z"/></g></defs>
+<use href="#titleArt" stroke="#e52a79" stroke-width="17" stroke-linejoin="round" transform="translate(0 3)"/><use href="#titleArt" stroke="#410f2c" stroke-width="13" stroke-linejoin="round" transform="translate(0 3)"/><use href="#titleArt" fill="url(#shine)" stroke="#220a1a" stroke-width="4" paint-order="stroke"/>
+</svg>
+<p>Build your anime world. Design characters,<br>shape the story and direct each shot.</p></div>
+<div id=console><div id=dials></div>
+<div id=switch><button id=still><span>▧</span>Image</button><button id=film><span>▸</span>Video</button></div>
+<div id=entry><textarea id=pitch rows=2></textarea><button id=createInk class=go>GENERATE<small id=kind></small></button><div id=toolbar><button id=plus title="Add reference photos">＋</button><button id=at title="Open assets">@</button><select id=inkEngine aria-label="Image model"><option value=klein>FLUX.2 Klein</option><option value=realvis>RealVisXL</option><option value=exact>Use original</option></select><select id=ratio aria-label="Orientation"><option value=tall>9:16</option><option value=wide>16:9</option></select><button id=rate></button><select id=seconds aria-label="Seconds per shot"><option value=1>1s / shot</option><option value=2>2s / shot</option></select><button id=moreInk>Advanced ↗</button></div></div></div>
+<div id=inkMsg role=status></div><div id=shelf><div class=tabs><button id=browse>◉　Explore</button><button id=mine>▣　My anime</button><div class=spacer></div><input type=search placeholder="Search projects" aria-label="Search projects" id=findInk></div><div id=tiles></div></div></div>
+<dialog id=builder aria-label="Anime Builder"><div class=bar><h2>Anime Builder</h2><div class=spacer></div><button id=resetInk>Reset all</button><button id=closeInk aria-label="Close">✕</button></div><div class=columns><div class=side id=groups></div><div class=inside><h2 id=groupTitle></h2><p id=groupHelp></p><div class=inkGrid id=choices></div></div></div></dialog>
+<div id=bench hidden><div class=side id=rail><input id=projName aria-label="Project title" maxlength=75></div><div class=inside id=paper></div>
+<div class=director><h3>✧　AI Director</h3><div class=spacer></div><h2>Shape your scene</h2><p id=adReply>Turn your idea into a prompt with Apple Intelligence on this Mac.</p><button id=useAD hidden>Use as image prompt</button><textarea rows=4 id=adInput maxlength=1200 placeholder="Describe the shot you want…"></textarea><button id=adRun class=go>Enhance locally ↑</button><small>Requires Apple Intelligence on macOS 26 or later.</small></div></div>`
+const categories=[
+ ['Style','Choose the drawing style for your image.', ['Auto','Retro cel','Modern anime','Action ink','Noir manga','Watercolour','Retro sci-fi','Indie graphic','Mecha'],[-1,0,1,2,3,4,5,6,7]],
+ ['Genre','Set the mood of your story.', ['Auto','Martial arts','Romance','Family','Thriller'],[-1,8,9,10,11]],
+ ['Color','Choose the palette for your scene.', ['Auto','Joy','Melancholy','Calm','Rage','Dream','Midnight'],[-1,12,13,14,15,1,11]],
+ ['Tempo','Describe movement for the video model.', ['Auto','One take','Slow','Steady','Fast','Rapid'],[-1,8,8,8,8,8]],
+ ['Frame rate','Frames per second for each silent video clip. Auto uses 24.', ['Auto',8,12,16,24],[-1,5,5,5,5]],
+ ['Language','Visual direction for signs and lettering. Video export is silent.', ['Auto','Japanese','English'],[-1,-1,-1]]]
+const colors=['','sky blue, gold and coral','slate grey and storm blue','mint green and ivory','crimson and gold','pink and peach','violet and indigo']
+const swatches=['','#ffcf38,#fa8760,#f85878,#28b9eb,#fffbc2','#15243e,#415678,#7490a9,#c5cdda,#fff','#527976,#86a996,#bfdbce,#f8efcf,#cdba98','#20111a,#890717,#d5140d,#ff5203,#ffb10a','#92486b,#d58290,#ffb5ae,#ffdab5,#fff','#0b051b,#231438,#674194,#916dff,#c4baff']
+const paths=['M3 20l5-1L22 5l-3-3L5 16zM14 6l4 4M3 22h18','M2 5q6-3 10 0 4-3 10 0v15q-6-3-10 0-4-3-10 0zM12 5v15','M12 3a9 9 0 1 0 1 18c6-1-4-7 4-7s4-11-5-11M6 12h2M9 8h2M15 8h2','M13 2L4 14h7l-1 8 10-13h-8z','M4 4l8 8-8 8M12 4l8 8-8 8','M2 4h20v14H11l-6 4v-4H2ZM7 9h10M9 13h6']
+const starters=[['Orbit runner',5,'A courier in a violet flight helmet watches the Earth rise through the glass of an orbital station.'],['After midnight',11,'A lone detective walks through a rain-soaked purple alley in Tokyo, reflected lights in puddles.'],['The floating citadel',12,'A luminous castle stands above a turquoise ocean and a field of golden wildflowers.']]
+const empty=()=>({title:'Untitled anime',prefs:[0,0,0,0,0,0],image:'',video:'',pins:[]})
+let db={current:'',list:{'':empty()}},saved=true
+try{db=JSON.parse(localStorage.getItem('anime-studio-v1'))||db}catch{}
+let project=db.list[db.current],video=false,home=true,explore=false,tab=0
+function save(){try{localStorage.setItem('anime-studio-v1',JSON.stringify(db))}catch{if(saved)alert('Local project storage is unavailable.');saved=false}}
+const originalCall=call
+call=(route,data={})=>{
+ if(route==='story'&&data.Story){
+  data.Story.Project=db.current
+  if(data.Story.Action==='video')data.Story.FPS=Number(categories[4][2][project.prefs[4]])||24
+ }
+ return originalCall(route,data)
+}
+function button(title,fn){const el=node('button',title);el.onclick=fn;return el}
+function tile(title,i,fn){
+ const el=button('',fn),pic=node('div','');pic.className='illustration';el.className='tile'
+ if(i>=0){const art=node('div','');art.className='art';art.style.backgroundPosition=(i%4*100/3)+'% '+Math.floor(i/4)*100/3+'%';pic.append(art)}
+ else pic.textContent='✦'
+ el.append(pic,node('span',title));return el
+}
+const defaultHelp=qualityHelp
+qualityHelp=()=>{defaultHelp()
+ const rate=(Number(categories[4][2][project.prefs[4]])||24)+' fps'
+ $('qualityHelp').textContent=$('qualityHelp').textContent.replace('24 fps',rate)
+ $('quality').options[0].textContent='Wan 2.2 · 5B · '+rate
+}
+function dials(){
+ qualityHelp()
+ $('dials').replaceChildren(...[0,3,2,5].map(i=>{
+  const [name,,values]=categories[i],el=button('',()=>builder(i))
+  el.innerHTML='<svg viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg><div><small>'+name+'</small>'+values[project.prefs[i]]+'</div>'
+  return el
+ }))
+ $('rate').textContent=(Number(categories[4][2][project.prefs[4]])||24)+' fps'
+}
+function builder(i){
+ tab=i
+ const [name,help,values,art]=categories[i]
+ $('groups').replaceChildren(...categories.map(([label],j)=>{
+  const b=button(['✎','◫','◉','ϟ','»','文'][j]+'　'+label,()=>builder(j));b.classList.toggle('selected',i===j);return b
+ }))
+ $('groupTitle').textContent='Select '+name.toLowerCase();$('groupHelp').textContent=help
+ $('choices').classList.toggle('faces',i===0)
+ $('choices').replaceChildren(...values.map((v,j)=>{
+  const b=tile(v,art[j],()=>{project.prefs[i]=j;save();dials();builder(i)})
+  b.classList.toggle('selected',project.prefs[i]===j)
+  if(i===2&&j){const sw=node('div','');sw.className='swatch';sw.style.background='linear-gradient(90deg,'+swatches[j]+')';b.firstChild.append(sw)}
+  if(i===5||!j){b.firstChild.textContent=i===5?['◎','あ','Aa'][j]:'Auto';b.firstChild.style.fontSize='26px'}
+  if((i===3||i===4)&&j)b.firstChild.firstChild.style.transform='translate(-50%,-50%) scale('+(1+j*.16)+')'
+  return b
+ }))
+ if(!$('builder').open)$('builder').showModal()
+}
+$('closeInk').onclick=()=>$('builder').close()
+$('resetInk').onclick=()=>{project.prefs=empty().prefs;save();dials();builder(tab)}
+$('rate').onclick=()=>builder(4)
+function drawWings(){
+ const canvas=$('wings'),w=canvas.width=1700,h=canvas.height=520,c=canvas.getContext('2d')
+ let seed=853
+ function random(){seed=seed*16807%2147483647;return seed/2147483647}
+ for(const side of [0,1]){
+ c.save();if(side){c.translate(w,0);c.scale(-1,1)}
+ for(let n=0;n<160;n++){
+ const x=random()*570,y=random()*320+35+Math.cos(x/160)*55,r=random()*35+8
+ c.fillStyle='rgba(255,65,146,'+(.05+random()*.34)*(1-x/610)+')'
+ for(let k=0;k<5;k++){c.save();c.translate(x,y);c.rotate(1.257*k+x);c.beginPath();c.ellipse(0,r*.5,r*.33,r*.52,0,0,7);c.fill();c.restore()}
+ }
+ c.restore()
+ }
+ c.globalCompositeOperation='destination-in';c.beginPath()
+ for(let x=0;x<w;x+=5)for(let y=0;y<h;y+=5){c.moveTo(x+1.25,y);c.arc(x,y,1.25,0,7)}
+ c.fill()
+}
+function enter(on=true){
+ home=on;shell.hidden=!on;document.body.classList.toggle('ink',on&&page==='story'&&!!last?.ok)
+ if(on){$('landing').hidden=false;$('bench').hidden=true;mode(video);shelf();scrollTo(0,0)}
+}
+const standardLayout=layout,standardShow=showBoard
+layout=()=>{standardLayout();document.body.classList.toggle('ink',home&&page==='story'&&!!last?.ok)}
+showBoard=data=>{
+ const firstLoad=!board
+ standardShow(data)
+ if(firstLoad){
+  if(!project.image)project.image=data.Prompt||''
+  if(!project.video)project.video=data.Motion||''
+  $('ratio').value=project.ratio||(data.Wide?'wide':'tall')
+  $('inkEngine').value=project.engine||data.Engine||'klein'
+  mode(video)
+ }
+ if(home&&data.Working)$('inkMsg').textContent=data.Status||'Rendering…'
+ if(home&&data.Status&&!data.Working)$('inkMsg').textContent=data.Status
+}
+function editor(n){enter(false);turn(n)}
+function mode(v){
+ video=v;dials()
+ $('pitch').value=v?project.video:project.image
+ $('pitch').maxLength=v?600:1200
+ $('pitch').placeholder=v?'Describe how your approved frames should move…':'Describe the scene you want to create…'
+ $('still').classList.toggle('selected',!v);$('film').classList.toggle('selected',v)
+ $('inkEngine').hidden=$('ratio').hidden=v;$('seconds').hidden=$('rate').hidden=!v
+ $('kind').textContent=v?'Wan 2.2 · MP4':$('inkEngine').value==='exact'?'One photo':'✦ 4 stills'
+ $('inkMsg').textContent=v?(board?.Order?.length||0)+' approved shots · Silent MP4 · Wan 2.2 5B':refs.length+' references · On this Mac'
+}
+$('pitch').oninput=()=>{project[video?'video':'image']=$('pitch').value;save()}
+$('ratio').onchange=()=>{project.ratio=$('ratio').value;save()}
+$('inkEngine').onchange=()=>{project.engine=$('inkEngine').value;save();mode(false)}
+function prepare(){
+ const [s,g,c,t,,l]=project.prefs
+ const hints=[s&&categories[0][2][s]+' anime art',g&&categories[1][2][g]+' scene',colors[c],l&&categories[5][2][l]+' lettering on visible signs'].filter(Boolean)
+ $('engine').value=$('inkEngine').value;$('aspect').value=$('ratio').value
+ $('idea').value=[project.image,...hints].filter(Boolean).join('. ')
+ $('motion').value=[project.video,t&&categories[3][2][t]+' motion',...hints].filter(Boolean).join('. ')
+ $('clipLength').value=$('seconds').value
+ if(s){$('negative').value='unwanted text, extra limbs, duplicate subjects, collage, watermark';angles.forEach(a=>a.selectedIndex=7)}
+ framePhoto();lockStory()
+}
+$('createInk').onclick=()=>{
+ if(storyPending||board?.Working)return alert('Wait for the current job to finish.')
+ if(video&&!board?.Order?.length){alert('Approve a starting frame first.');editor(board?.Cards.some(c=>c.File)?1:0);return}
+ if(!$('pitch').value.trim()&&(video||$('inkEngine').value!=='exact'))return $('pitch').focus()
+ prepare()
+ if(!video&&$('engine').value==='exact'&&!photo){editor(0);$('reference').click();return}
+ const field=$(video?'motion':'idea')
+ if(field.value.length>field.maxLength){alert('Shorten the prompt to allow room for the style directions.');return}
+ editor(video?3:0);$(video?'animate':'draft').click()
+}
+$('plus').onclick=()=>{prepare();editor(0);$('reference').click()}
+$('moreInk').onclick=()=>{prepare();editor(video?3:0)}
+$('home').lastChild.textContent=' Anime Studio AI　←'
+$('home').onclick=()=>enter()
+$('inkHome').onclick=()=>enter()
+$('imgTab').onclick=$('still').onclick=()=>{video=false;enter()}
+$('vidTab').onclick=$('film').onclick=()=>{video=true;enter()}
+$('reviewTab').onclick=()=>editor(1)
+$('genTab').onclick=()=>navigate('outputs')
+$('inkSettings').onclick=()=>navigate('overview')
+$('inkModels').onclick=()=>navigate('models')
+$('storyNav').onclick=()=>{navigate('story');enter()}
+$('findInk').oninput=()=>shelf()
+$('browse').onclick=()=>{explore=true;shelf()}
+$('mine').onclick=()=>{explore=false;shelf()}
+async function switchTo(id){
+ if(storyPending||board?.Working)return alert('Finish the current job before changing projects.')
+ if(id===null){id=crypto.randomUUID();db.list[id]=empty()}
+ db.current=id;project=db.list[id];save()
+ closeEdit();board=null;cardKey='';refs=[];$('refGrid').replaceChildren();photo?.close();photo=null
+ $('adReply').textContent='Turn an idea into an image prompt on your Mac.';$('useAD').hidden=true;$('adInput').value=''
+ video=false;enter();await storyAction();workspace('Project brief')
+}
+function shelf(){
+ const list=$('tiles'),q=$('findInk').value.trim().toLowerCase()
+ list.replaceChildren()
+ $('browse').classList.toggle('selected',explore);$('mine').classList.toggle('selected',!explore)
+ if(!explore){
+  const add=tile('Create project',-1,()=>switchTo(null));add.firstChild.textContent='＋';add.firstChild.style.fontSize='36px';list.append(add)
+  for(const [key,p] of Object.entries(db.list))if(p.title.toLowerCase().includes(q)){
+   const b=tile(p.title||'Untitled anime',p.prefs[0]?p.prefs[0]-1:11,()=>switchTo(key))
+   if(key===db.current&&board?.Cards.some(c=>c.File))b.firstChild.replaceChildren(thumb(board.Cards.findIndex(c=>c.File)))
+   list.append(b)
+  }
+ }
+ for(const [title,i,description] of starters.slice(0,explore?3:2))if(title.toLowerCase().includes(q)){
+  list.append(tile('Try · '+title,i,()=>{
+   if(project.image&&!confirm('Replace the current image prompt?'))return
+   project.image=description;project.prefs[0]=i===5?6:2;save();mode(false)
+  }))
+ }
+}
+const types=['All','Characters','Locations','Props']
+const sections=['Script','Project brief','Canvas','AI Director','All assets','Generations']
+let assetStore
+function assets(action,key,value){
+ if(!assetStore)assetStore=new Promise((ok,no)=>{
+ const req=indexedDB.open('StudioArt',1)
+ req.onupgradeneeded=()=>req.result.createObjectStore('images')
+ req.onsuccess=()=>ok(req.result);req.onerror=()=>no(req.error)
+ })
+ return assetStore.then(database=>new Promise((ok,no)=>{
+ const tx=database.transaction('images',action==='put'?'readwrite':'readonly')
+ const op=tx.objectStore('images')[action](...action==='put'?[value,key]:[])
+ tx.oncomplete=()=>ok(op.result);tx.onabort=()=>no(tx.error)
+ }))
+}
+function workspace(which,filter=0){
+ $('bench').hidden=false;$('landing').hidden=true;$('projName').value=project.title
+ $('rail').replaceChildren($('projName'),...sections.map(name=>{
+  const b=button(name,()=>workspace(name));b.classList.toggle('selected',which===name);return b
+ }),button('← Compose',()=>enter()))
+ const p=$('paper');p.replaceChildren(node('h2',which));p.scrollTop=0
+ if(which==='Generations'){navigate('outputs');return}
+ if(which==='AI Director')$('adInput').focus()
+ if(which==='Project brief'||which==='Script'||which==='AI Director'){
+  const script=which==='Script'
+  if(script){
+   const file=node('input','');file.type='file';file.accept='.txt,.fountain'
+   file.onchange=async()=>{const f=file.files[0];if(!f)return;if(f.size>150000)return alert('Use a text file under 150 KB.')
+   if(project.Script&&!confirm('Replace the saved script?'))return
+   project.Script=await f.text();save();workspace(which)}
+   p.append(node('p','Import a TXT or Fountain script, or write here.'),file)
+  }
+  for(const name of script?['Script']:['Context','Narrative','Visuals','Production','Status','Resources','Notes']){
+   const area=node('textarea','');area.rows=script?12:2;area.value=project[name]||'';area.placeholder='Add '+name.toLowerCase()+'…'
+   area.oninput=()=>{project[name]=area.value;save()}
+   const label=node('label',name);label.append(area);p.append(label)
+  }
+  p.append(button('Send to Director',()=>{$('adInput').value=(script?project.Script:[project.Context,project.Narrative,project.Visuals].filter(Boolean).join(' '))?.slice(0,1200)||'';$('adInput').focus()}))
+  return
+ }
+ if(which==='Canvas'){
+  const surface=node('div','');surface.className='dotboard'
+  p.append(node('p','Pin a reference from All assets. Drag it to arrange your scene.'),surface,button('Add asset',()=>workspace('All assets')),button('Clear canvas',()=>{if(confirm('Remove all pins from this canvas?')){project.pins=[];save();workspace('Canvas')}}))
+  const current=project
+  assets('getAll').then(items=>current.pins.forEach(pin=>{
+   const a=items.find(x=>x.id===pin.id);if(!a)return
+   const img=node('img','');img.src=a.url;img.draggable=false
+   function place(){img.style.left=pin.x+'px';img.style.top=pin.y+'px'}
+   place();surface.append(img)
+   img.onpointerdown=e=>{img.setPointerCapture(e.pointerId);const dx=e.clientX-pin.x,dy=e.clientY-pin.y
+    img.onpointermove=m=>{pin.x=Math.max(0,m.clientX-dx);pin.y=Math.max(0,m.clientY-dy);place()}
+    img.onlostpointercapture=()=>{img.onpointermove=null;save()}
+   }
+  })).catch(()=>alert('Cannot open the local library.'))
+  return
+ }
+ const tabs=node('div',''),grid=node('div',''),file=node('input','')
+ tabs.className='tabs';grid.className='inkGrid';file.type='file';file.hidden=true;file.accept='image/png,image/jpeg,image/webp'
+ types.forEach((name,i)=>{const b=button(name,()=>workspace(which,i));b.classList.toggle('selected',filter===i);tabs.append(b)})
+ const category=node('select','');category.setAttribute('aria-label','Asset type')
+ types.slice(1).forEach(name=>category.add(new Option(name,name)));category.selectedIndex=Math.max(0,filter-1)
+ file.onchange=async()=>{
+  try{const f=file.files[0];if(!f)return;if(f.size>25*1024*1024)throw Error()
+   const bitmap=await createImageBitmap(f),canvas=node('canvas',''),ratio=Math.min(1,1024/Math.max(bitmap.width,bitmap.height))
+   canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close()
+   const id=crypto.randomUUID()
+   await assets('put',id,{id,name:f.name,type:category.value,url:canvas.toDataURL('image/png')})
+   workspace(which,category.selectedIndex+1)
+  }catch{alert('Could not save this image. Check file size and local storage.')}
+ }
+ p.append(node('p','Reusable references saved on this Mac.'),tabs,grid,category,file,button('＋ Add asset',()=>file.click()))
+ assets('getAll').then(items=>{
+  for(const a of items.filter(x=>!filter||x.type===types[filter])){
+   const card=node('div',''),b=tile(a.name,-1,async()=>{
+    if(refs.length>=6)return alert('Remove a reference first.')
+    const current=project,bitmap=await createImageBitmap(await (await fetch(a.url)).blob())
+    if(current!==project||board?.Working){bitmap.close();return}
+    addReference(bitmap);refs.at(-1).role.value=a.type==='Locations'?'environment':'subject'
+    project.engine='klein';$('inkEngine').value='klein';save();video=false;prepare();editor(0)
+   })
+   const img=node('img','');img.src=a.url;b.firstChild.replaceChildren(img)
+   card.append(b,button('Pin to canvas',()=>{project.pins.push({id:a.id,x:20+project.pins.length%5*45,y:35});save();workspace('Canvas')}))
+   grid.append(card)
+  }
+  if(!grid.childElementCount)grid.append(node('p','Add a reference, then click its image to use it in your prompt.'))
+ }).catch(()=>grid.textContent='Local library unavailable.')
+}
+$('inkProject').onclick=()=>workspace('Project brief')
+$('at').onclick=()=>workspace('All assets')
+$('projName').oninput=()=>{project.title=$('projName').value;save()}
+$('adRun').onclick=async()=>{
+ const text=$('adInput').value.trim();if(!text)return
+ const current=project;$('adRun').disabled=true;$('useAD').hidden=true;$('adReply').textContent='Working on this Mac…'
+ try{const answer=JSON.parse(await call('story',{Story:{Action:'enhance',Text:text}}))
+ if(project===current){$('adReply').textContent=answer;$('useAD').hidden=false}}
+ catch(e){if(current===project)$('adReply').textContent=e.message}
+ finally{$('adRun').disabled=false}
+}
+$('useAD').onclick=()=>{project.image=$('adReply').textContent.slice(0,1200);video=false;save();enter()}
+drawWings();enter()
+}
